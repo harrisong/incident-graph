@@ -1,0 +1,70 @@
+name: Reproduce benchmark
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  invariants-and-benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Invariants, scoring, provider contracts, integration
+        run: make test
+      - name: Rules baseline
+        run: python -m incident_bench benchmark --agent rules --seeds 7,19,41 --output .incident-bench/ci/rules
+      - name: Negative baseline, including incorrect diagnoses
+        if: always()
+        run: python -m incident_bench benchmark --agent observe --seeds 7,19,41 --output .incident-bench/ci/observe
+      - name: Verify results and baseline expectations
+        run: |
+          python -m incident_bench rescore .incident-bench/ci
+          python scripts/check_baselines.py .incident-bench/ci
+      - name: Verify published artifacts
+        run: python -m incident_bench rescore evaluation/reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-python-${{ matrix.python }}
+          path: .incident-bench/ci
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and start containers
+        run: |
+          docker compose -f infrastructure/docker-compose.yml config --quiet
+          docker compose -f infrastructure/docker-compose.yml up --build -d --wait --wait-timeout 90
+      - name: Run every scenario in containers
+        run: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f infrastructure/docker-compose.yml run --build --rm benchmark benchmark --seeds 7 --output /reports/ci-container
+      - name: Check container recovery results and dashboard API
+        run: |
+          python3 -c "import json; from pathlib import Path; s=json.loads(Path('evaluation/reports/ci-container/summary.json').read_text()); assert s['attempted_runs']==12 and s['grounded_success_rate']==1, s"
+          curl --fail http://localhost:8080/api/runs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: container-benchmark
+          path: evaluation/reports/ci-container
+      - name: Container logs
+        if: always()
+        run: docker compose -f infrastructure/docker-compose.yml logs --no-color --tail 100
+      - name: Stop containers
+        if: always()
+        run: docker compose -f infrastructure/docker-compose.yml down -v

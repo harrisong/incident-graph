@@ -1,0 +1,102 @@
+name: incident-graph
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: simulator/Dockerfile
+    environment:
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN:-local-benchmark-token-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - lab-data:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081; printf 'GET /health HTTP/1.0\r\n\r\n' >&3; grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  benchmark:
+    profiles: ["benchmark"]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: ..
+      dockerfile: infrastructure/benchmark.Dockerfile
+    environment:
+      LAB_URL: http://lab:8081
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN:-local-benchmark-token-change-me}
+      DATABASE_URL: postgresql://benchmark:benchmark@postgres:5432/benchmark
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+    volumes:
+      - ../evaluation/reports:/reports
+    command: ["benchmark", "--agent", "rules", "--output", "/reports/docker-rules"]
+    depends_on:
+      lab:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: infrastructure/benchmark.Dockerfile
+    command: ["serve", "--host", "0.0.0.0", "--reports", "/reports"]
+    volumes:
+      - ../evaluation/reports:/reports:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  postgres:
+    profiles: ["metadata"]
+    image: postgres:17.4-alpine
+    environment:
+      POSTGRES_DB: benchmark
+      POSTGRES_USER: benchmark
+      POSTGRES_PASSWORD: benchmark
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U benchmark"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  otel-collector:
+    profiles: ["observability"]
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otel.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otel.yaml:ro
+    depends_on: [jaeger, loki]
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v3.2.1
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  jaeger:
+    profiles: ["observability"]
+    image: jaegertracing/all-in-one:1.66.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686"
+
+  loki:
+    profiles: ["observability"]
+    image: grafana/loki:3.4.2
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki/local-config.yaml:ro
+    ports:
+      - "127.0.0.1:3100:3100"
+
+volumes:
+  lab-data:
+  postgres-data:

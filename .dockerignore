@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+build
+.incident-bench
+evaluation/reports/*/*.json
+*.egg-info
+.env

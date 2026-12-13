@@ -1,0 +1,17 @@
+{
+  "validated_at": "2026-12-13T21:12:55.550595+00:00",
+  "checked_run_id": "17dd6b69-10e3-46d8-907d-7e7c561f4b48",
+  "batch_reports_visible": 12,
+  "jaeger_spans": 2,
+  "loki_streams": 23,
+  "prometheus_run_counter": 13.0,
+  "simulator": {
+    "status": "ok",
+    "version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "java_version": "21.0.13.1",
+    "java_vendor": "Eclipse Adoptium",
+    "jar_sha256": "da21c2530af3fc006087f91cde108b6423176a828a8cba73183044679fcad803"
+  },
+  "all_checks_passed": true
+}

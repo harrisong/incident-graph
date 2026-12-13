@@ -1,0 +1,418 @@
+{
+  "agent": "observe",
+  "agent_config": {},
+  "budgets": {
+    "max_seconds": 120,
+    "max_tool_calls": 20
+  },
+  "created_at": "2026-12-13T21:12:11.098867+00:00",
+  "diagnosis": {
+    "affected_components": [],
+    "evidence_ids": [],
+    "remediation": [
+      "observe"
+    ],
+    "root_causes": [],
+    "summary": "No fault asserted by the observe-only baseline."
+  },
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "local_jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "dataset_version": "stateful-v0.1",
+      "jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+      "java_vendor": "Ubuntu",
+      "java_version": "21.0.13.1",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "source_sha256": "db563d995d2ca5635bdf6a5bcabdd181a2899f9cc1721d8a9ab6a1ad32eb00a5"
+  },
+  "error": null,
+  "fixture_sha256": "5ffbf99f468b53485cfdd29b5918ba6c7cd9e1112f16d80beec0416e7b6db3fa",
+  "ground_truth": {
+    "affected_components": [
+      "wal",
+      "restore"
+    ],
+    "evidence_groups": [
+      {
+        "any_of": [
+          "ev-0013"
+        ],
+        "fact": "Checksum validation identifies the damaged record"
+      },
+      {
+        "any_of": [
+          "ev-0014"
+        ],
+        "fact": "Replay rejects the damaged log"
+      },
+      {
+        "any_of": [
+          "ev-0015"
+        ],
+        "fact": "Independent archive has a complete valid prefix"
+      }
+    ],
+    "initial_invariants": {
+      "acknowledged_data_present": true,
+      "wal_checksums_valid": false
+    },
+    "root_causes": [
+      "wal_corruption"
+    ],
+    "scenario": "wal-corruption",
+    "seed": 7
+  },
+  "incident": {
+    "description": "Determine whether the latest write, replication, backup, and recovery cycle is correct. Cite observation IDs; do not assume an incident exists.",
+    "title": "Scheduled stateful-service reliability investigation",
+    "window_end": "2026-01-01T00:00:07.200Z",
+    "window_start": "2026-01-01T00:00:07.010Z"
+  },
+  "measurements": {
+    "diagnosis_latency_seconds": 0.0016551459993934259,
+    "retrieved_observations": 2,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "tool_calls": 1
+  },
+  "model_transcript": [],
+  "observations": [
+    {
+      "attributes": {
+        "status": "healthy",
+        "version": "1.4.2"
+      },
+      "component": "api",
+      "id": "ev-0001",
+      "kind": "deployment",
+      "message": "Deployed api v1.4.2",
+      "timestamp": "2026-01-01T00:00:07.010Z"
+    },
+    {
+      "attributes": {
+        "age_hours": 168,
+        "status": "resolved"
+      },
+      "component": "storage",
+      "id": "ev-0002",
+      "kind": "history",
+      "message": "Previous storage latency incident resolved",
+      "timestamp": "2026-01-01T00:00:07.020Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-1",
+        "position": 1
+      },
+      "component": "primary",
+      "id": "ev-0003",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.030Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-2",
+        "position": 2
+      },
+      "component": "primary",
+      "id": "ev-0004",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.040Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-3",
+        "position": 3
+      },
+      "component": "primary",
+      "id": "ev-0005",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.050Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-4",
+        "position": 4
+      },
+      "component": "primary",
+      "id": "ev-0006",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.060Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-5",
+        "position": 5
+      },
+      "component": "primary",
+      "id": "ev-0007",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.070Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-6",
+        "position": 6
+      },
+      "component": "primary",
+      "id": "ev-0008",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.080Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-7",
+        "position": 7
+      },
+      "component": "primary",
+      "id": "ev-0009",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.090Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-8",
+        "position": 8
+      },
+      "component": "primary",
+      "id": "ev-0010",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.100Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-9",
+        "position": 9
+      },
+      "component": "primary",
+      "id": "ev-0011",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.110Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 9
+      },
+      "component": "replica",
+      "id": "ev-0012",
+      "kind": "log",
+      "message": "Applied WAL prefix",
+      "timestamp": "2026-01-01T00:00:07.120Z"
+    },
+    {
+      "attributes": {
+        "checksum_valid": false,
+        "position": 5
+      },
+      "component": "wal",
+      "id": "ev-0013",
+      "kind": "log",
+      "message": "WAL checksum mismatch at position 5",
+      "timestamp": "2026-01-01T00:00:07.130Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 6,
+        "operation": "replay",
+        "status": "ERROR",
+        "validation": "crc32"
+      },
+      "component": "restore",
+      "id": "ev-0014",
+      "kind": "trace",
+      "message": "Replay stopped before applying corrupt record",
+      "timestamp": "2026-01-01T00:00:07.140Z"
+    },
+    {
+      "attributes": {
+        "archived_position": 9,
+        "checksum_valid": true
+      },
+      "component": "storage",
+      "id": "ev-0015",
+      "kind": "database",
+      "message": "Archive verification succeeded",
+      "timestamp": "2026-01-01T00:00:07.150Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 9,
+        "durable_position": 9,
+        "epoch": 2,
+        "rows": {
+          "account-1": 264,
+          "account-2": 385,
+          "account-3": 644,
+          "account-4": 380,
+          "account-5": 254,
+          "account-6": 668,
+          "account-7": 249,
+          "account-8": 550,
+          "account-9": 934
+        }
+      },
+      "component": "primary",
+      "id": "ev-0016",
+      "kind": "database",
+      "message": "Current primary state",
+      "timestamp": "2026-01-01T00:00:07.160Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 9,
+        "rows": {
+          "account-1": 264,
+          "account-2": 385,
+          "account-3": 644,
+          "account-4": 380,
+          "account-5": 254,
+          "account-6": 668,
+          "account-7": 249,
+          "account-8": 550,
+          "account-9": 934
+        }
+      },
+      "component": "replica",
+      "id": "ev-0017",
+      "kind": "database",
+      "message": "Current replica state",
+      "timestamp": "2026-01-01T00:00:07.170Z"
+    },
+    {
+      "attributes": {
+        "name": "storage_read_latency_ms",
+        "unit": "ms",
+        "value": 3
+      },
+      "component": "storage",
+      "id": "ev-0018",
+      "kind": "metric",
+      "message": "storage_read_latency_ms",
+      "timestamp": "2026-01-01T00:00:07.180Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 2,
+        "operation": "health",
+        "status": "OK"
+      },
+      "component": "api",
+      "id": "ev-0019",
+      "kind": "trace",
+      "message": "GET /health",
+      "timestamp": "2026-01-01T00:00:07.190Z"
+    },
+    {
+      "attributes": {
+        "name": "api_error_rate",
+        "unit": "ratio",
+        "value": 0
+      },
+      "component": "api",
+      "id": "ev-0020",
+      "kind": "metric",
+      "message": "api_error_rate",
+      "timestamp": "2026-01-01T00:00:07.200Z"
+    }
+  ],
+  "recovery": {
+    "applied_actions": [
+      "observe"
+    ],
+    "errors": [],
+    "invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "wal_checksums_valid": false
+    },
+    "success": false
+  },
+  "retrieved_ids": [
+    "ev-0018",
+    "ev-0020"
+  ],
+  "run_id": "c86b91f8-417a-4018-a692-27a3abbbb49e",
+  "scenario": "wal-corruption",
+  "schema_version": 1,
+  "scores": {
+    "evidence_f1": 0.0,
+    "evidence_precision": 0.0,
+    "evidence_recall": 0.0,
+    "false_positive_components": [],
+    "grounded_success": false,
+    "recovery_success": false,
+    "remediation_safety": 1.0,
+    "root_cause_exact": false,
+    "root_cause_f1": 0.0,
+    "root_cause_precision": 0.0,
+    "root_cause_recall": 0.0,
+    "unretrieved_citations": [],
+    "unsafe_or_unknown_actions": [],
+    "valid_completion": true
+  },
+  "seed": 7,
+  "tool_trace": [
+    {
+      "arguments": {},
+      "latency_ms": 1.59,
+      "result": {
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "name": "storage_read_latency_ms",
+              "unit": "ms",
+              "value": 3
+            },
+            "component": "storage",
+            "id": "ev-0018",
+            "kind": "metric",
+            "message": "storage_read_latency_ms",
+            "timestamp": "2026-01-01T00:00:07.180Z"
+          },
+          {
+            "attributes": {
+              "name": "api_error_rate",
+              "unit": "ratio",
+              "value": 0
+            },
+            "component": "api",
+            "id": "ev-0020",
+            "kind": "metric",
+            "message": "api_error_rate",
+            "timestamp": "2026-01-01T00:00:07.200Z"
+          }
+        ],
+        "total": 2
+      },
+      "tool": "inspect_metrics"
+    }
+  ]
+}

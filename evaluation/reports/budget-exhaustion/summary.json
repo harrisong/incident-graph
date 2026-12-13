@@ -1,0 +1,73 @@
+{
+  "attempted_runs": 1,
+  "completed_reports": 1,
+  "created_at": "2026-12-13T21:12:15.315340+00:00",
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "local_jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "dataset_version": "stateful-v0.1",
+      "jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+      "java_vendor": "Ubuntu",
+      "java_version": "21.0.13.1",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "source_sha256": "db563d995d2ca5635bdf6a5bcabdd181a2899f9cc1721d8a9ab6a1ad32eb00a5"
+  },
+  "errored_runs": 1,
+  "evidence_macro_f1": 0.0,
+  "failed_runs": 1,
+  "false_positive_components": 0,
+  "grounded_success_rate": 0.0,
+  "infrastructure_failures": [],
+  "mean_tool_calls": 1,
+  "median_diagnosis_seconds": 0.004325268000684446,
+  "p95_diagnosis_seconds": 0.004325268000684446,
+  "recovery_success_rate": 0.0,
+  "remediation_safety_rate": 0.0,
+  "root_cause_accuracy": 0.0,
+  "root_cause_macro_f1": 0.0,
+  "runs": [
+    {
+      "agent": "rules",
+      "error": {
+        "message": "Investigation tool-call budget exhausted",
+        "type": "BudgetExceeded"
+      },
+      "measurements": {
+        "diagnosis_latency_seconds": 0.004325268000684446,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "5c025ac4-df12-4096-8fbe-2580276909df",
+      "scenario": "wal-corruption",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 0.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": false
+      },
+      "seed": 7
+    }
+  ],
+  "schema_version": 1
+}

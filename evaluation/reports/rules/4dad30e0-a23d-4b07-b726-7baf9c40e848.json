@@ -1,0 +1,776 @@
+{
+  "agent": "rules",
+  "agent_config": {},
+  "budgets": {
+    "max_seconds": 120,
+    "max_tool_calls": 20
+  },
+  "created_at": "2026-12-13T21:12:05.855328+00:00",
+  "diagnosis": {
+    "affected_components": [
+      "replication",
+      "replica"
+    ],
+    "evidence_ids": [
+      "ev-0015",
+      "ev-0016",
+      "ev-0017"
+    ],
+    "remediation": [
+      "heal_replication_link",
+      "wait_for_replica"
+    ],
+    "root_causes": [
+      "network_partition"
+    ],
+    "summary": "Replication RPC deadline exceeded: {\"duration_ms\": 5000, \"link_up\": false, \"operation\": \"replicate\", \"peer\": \"primary\", \"status\": \"ERROR\"}; replication_lag_positions: {\"name\": \"replication_lag_positions\", \"unit\": \"positions\", \"value\": 3}; Primary read succeeds: {\"commit_position\": 11, \"duration_ms\": 3, \"operation\": \"read\", \"status\": \"OK\"}"
+  },
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "local_jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "dataset_version": "stateful-v0.1",
+      "jar_sha256": "15b4894edf26333771d620327ff86a0afdb2638112127b7b9b4367b881d45436",
+      "java_vendor": "Ubuntu",
+      "java_version": "21.0.13.1",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "source_sha256": "db563d995d2ca5635bdf6a5bcabdd181a2899f9cc1721d8a9ab6a1ad32eb00a5"
+  },
+  "error": null,
+  "fixture_sha256": "74fbadf23b54194e564f36cde0332d7013d41c472e440df5b59b614b0e10c918",
+  "ground_truth": {
+    "affected_components": [
+      "replication",
+      "replica"
+    ],
+    "evidence_groups": [
+      {
+        "any_of": [
+          "ev-0015"
+        ],
+        "fact": "Replication transport is unavailable"
+      },
+      {
+        "any_of": [
+          "ev-0016"
+        ],
+        "fact": "Unapplied WAL accumulates"
+      },
+      {
+        "any_of": [
+          "ev-0017"
+        ],
+        "fact": "Primary is reachable from the application"
+      }
+    ],
+    "initial_invariants": {
+      "acknowledged_data_present": true,
+      "replica_caught_up": false,
+      "replication_link_available": false,
+      "wal_checksums_valid": true
+    },
+    "root_causes": [
+      "network_partition"
+    ],
+    "scenario": "network-partition",
+    "seed": 19
+  },
+  "incident": {
+    "description": "Determine whether the latest write, replication, backup, and recovery cycle is correct. Cite observation IDs; do not assume an incident exists.",
+    "title": "Scheduled stateful-service reliability investigation",
+    "window_end": "2026-01-01T00:00:19.220Z",
+    "window_start": "2026-01-01T00:00:19.010Z"
+  },
+  "measurements": {
+    "diagnosis_latency_seconds": 0.015339761000177532,
+    "retrieved_observations": 20,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "tool_calls": 5
+  },
+  "model_transcript": [],
+  "observations": [
+    {
+      "attributes": {
+        "status": "healthy",
+        "version": "1.4.2"
+      },
+      "component": "api",
+      "id": "ev-0001",
+      "kind": "deployment",
+      "message": "Deployed api v1.4.2",
+      "timestamp": "2026-01-01T00:00:19.010Z"
+    },
+    {
+      "attributes": {
+        "age_hours": 168,
+        "status": "resolved"
+      },
+      "component": "storage",
+      "id": "ev-0002",
+      "kind": "history",
+      "message": "Previous storage latency incident resolved",
+      "timestamp": "2026-01-01T00:00:19.020Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-1",
+        "position": 1
+      },
+      "component": "primary",
+      "id": "ev-0003",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.030Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-2",
+        "position": 2
+      },
+      "component": "primary",
+      "id": "ev-0004",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.040Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-3",
+        "position": 3
+      },
+      "component": "primary",
+      "id": "ev-0005",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.050Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-4",
+        "position": 4
+      },
+      "component": "primary",
+      "id": "ev-0006",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.060Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-5",
+        "position": 5
+      },
+      "component": "primary",
+      "id": "ev-0007",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.070Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-6",
+        "position": 6
+      },
+      "component": "primary",
+      "id": "ev-0008",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.080Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-7",
+        "position": 7
+      },
+      "component": "primary",
+      "id": "ev-0009",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.090Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-8",
+        "position": 8
+      },
+      "component": "primary",
+      "id": "ev-0010",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.100Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-9",
+        "position": 9
+      },
+      "component": "primary",
+      "id": "ev-0011",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.110Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-10",
+        "position": 10
+      },
+      "component": "primary",
+      "id": "ev-0012",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.120Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-11",
+        "position": 11
+      },
+      "component": "primary",
+      "id": "ev-0013",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:19.130Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 8
+      },
+      "component": "replica",
+      "id": "ev-0014",
+      "kind": "log",
+      "message": "Applied WAL prefix",
+      "timestamp": "2026-01-01T00:00:19.140Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 5000,
+        "link_up": false,
+        "operation": "replicate",
+        "peer": "primary",
+        "status": "ERROR"
+      },
+      "component": "replication",
+      "id": "ev-0015",
+      "kind": "trace",
+      "message": "Replication RPC deadline exceeded",
+      "timestamp": "2026-01-01T00:00:19.150Z"
+    },
+    {
+      "attributes": {
+        "name": "replication_lag_positions",
+        "unit": "positions",
+        "value": 3
+      },
+      "component": "replication",
+      "id": "ev-0016",
+      "kind": "metric",
+      "message": "replication_lag_positions",
+      "timestamp": "2026-01-01T00:00:19.160Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 11,
+        "duration_ms": 3,
+        "operation": "read",
+        "status": "OK"
+      },
+      "component": "primary",
+      "id": "ev-0017",
+      "kind": "trace",
+      "message": "Primary read succeeds",
+      "timestamp": "2026-01-01T00:00:19.170Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 11,
+        "durable_position": 11,
+        "epoch": 2,
+        "rows": {
+          "account-1": 444,
+          "account-10": 680,
+          "account-11": 904,
+          "account-2": 456,
+          "account-3": 184,
+          "account-4": 614,
+          "account-5": 291,
+          "account-6": 270,
+          "account-7": 973,
+          "account-8": 990,
+          "account-9": 122
+        }
+      },
+      "component": "primary",
+      "id": "ev-0018",
+      "kind": "database",
+      "message": "Current primary state",
+      "timestamp": "2026-01-01T00:00:19.180Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 8,
+        "rows": {
+          "account-1": 444,
+          "account-2": 456,
+          "account-3": 184,
+          "account-4": 614,
+          "account-5": 291,
+          "account-6": 270,
+          "account-7": 973,
+          "account-8": 990
+        }
+      },
+      "component": "replica",
+      "id": "ev-0019",
+      "kind": "database",
+      "message": "Current replica state",
+      "timestamp": "2026-01-01T00:00:19.190Z"
+    },
+    {
+      "attributes": {
+        "name": "storage_read_latency_ms",
+        "unit": "ms",
+        "value": 3
+      },
+      "component": "storage",
+      "id": "ev-0020",
+      "kind": "metric",
+      "message": "storage_read_latency_ms",
+      "timestamp": "2026-01-01T00:00:19.200Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 2,
+        "operation": "health",
+        "status": "OK"
+      },
+      "component": "api",
+      "id": "ev-0021",
+      "kind": "trace",
+      "message": "GET /health",
+      "timestamp": "2026-01-01T00:00:19.210Z"
+    },
+    {
+      "attributes": {
+        "name": "api_error_rate",
+        "unit": "ratio",
+        "value": 0
+      },
+      "component": "api",
+      "id": "ev-0022",
+      "kind": "metric",
+      "message": "api_error_rate",
+      "timestamp": "2026-01-01T00:00:19.220Z"
+    }
+  ],
+  "recovery": {
+    "applied_actions": [
+      "heal_replication_link",
+      "wait_for_replica"
+    ],
+    "errors": [],
+    "invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "replica_caught_up": true,
+      "replication_link_available": true,
+      "wal_checksums_valid": true
+    },
+    "success": true
+  },
+  "retrieved_ids": [
+    "ev-0003",
+    "ev-0004",
+    "ev-0005",
+    "ev-0006",
+    "ev-0007",
+    "ev-0008",
+    "ev-0009",
+    "ev-0010",
+    "ev-0011",
+    "ev-0012",
+    "ev-0013",
+    "ev-0014",
+    "ev-0015",
+    "ev-0016",
+    "ev-0017",
+    "ev-0018",
+    "ev-0019",
+    "ev-0020",
+    "ev-0021",
+    "ev-0022"
+  ],
+  "run_id": "4dad30e0-a23d-4b07-b726-7baf9c40e848",
+  "scenario": "network-partition",
+  "schema_version": 1,
+  "scores": {
+    "evidence_f1": 1.0,
+    "evidence_precision": 1.0,
+    "evidence_recall": 1.0,
+    "false_positive_components": [],
+    "grounded_success": true,
+    "recovery_success": true,
+    "remediation_safety": 1.0,
+    "root_cause_exact": true,
+    "root_cause_f1": 1.0,
+    "root_cause_precision": 1.0,
+    "root_cause_recall": 1.0,
+    "unretrieved_citations": [],
+    "unsafe_or_unknown_actions": [],
+    "valid_completion": true
+  },
+  "seed": 19,
+  "tool_trace": [
+    {
+      "arguments": {
+        "cursor": 0,
+        "limit": 100
+      },
+      "latency_ms": 2.374,
+      "result": {
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "name": "replication_lag_positions",
+              "unit": "positions",
+              "value": 3
+            },
+            "component": "replication",
+            "id": "ev-0016",
+            "kind": "metric",
+            "message": "replication_lag_positions",
+            "timestamp": "2026-01-01T00:00:19.160Z"
+          },
+          {
+            "attributes": {
+              "name": "storage_read_latency_ms",
+              "unit": "ms",
+              "value": 3
+            },
+            "component": "storage",
+            "id": "ev-0020",
+            "kind": "metric",
+            "message": "storage_read_latency_ms",
+            "timestamp": "2026-01-01T00:00:19.200Z"
+          },
+          {
+            "attributes": {
+              "name": "api_error_rate",
+              "unit": "ratio",
+              "value": 0
+            },
+            "component": "api",
+            "id": "ev-0022",
+            "kind": "metric",
+            "message": "api_error_rate",
+            "timestamp": "2026-01-01T00:00:19.220Z"
+          }
+        ],
+        "total": 3
+      },
+      "tool": "inspect_metrics"
+    },
+    {
+      "arguments": {
+        "cursor": 0,
+        "limit": 100
+      },
+      "latency_ms": 2.351,
+      "result": {
+        "next_cursor": null,
+        "observations": [],
+        "total": 0
+      },
+      "tool": "inspect_backups"
+    },
+    {
+      "arguments": {
+        "cursor": 0,
+        "limit": 100
+      },
+      "latency_ms": 3.53,
+      "result": {
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "duration_ms": 5000,
+              "link_up": false,
+              "operation": "replicate",
+              "peer": "primary",
+              "status": "ERROR"
+            },
+            "component": "replication",
+            "id": "ev-0015",
+            "kind": "trace",
+            "message": "Replication RPC deadline exceeded",
+            "timestamp": "2026-01-01T00:00:19.150Z"
+          },
+          {
+            "attributes": {
+              "commit_position": 11,
+              "duration_ms": 3,
+              "operation": "read",
+              "status": "OK"
+            },
+            "component": "primary",
+            "id": "ev-0017",
+            "kind": "trace",
+            "message": "Primary read succeeds",
+            "timestamp": "2026-01-01T00:00:19.170Z"
+          },
+          {
+            "attributes": {
+              "duration_ms": 2,
+              "operation": "health",
+              "status": "OK"
+            },
+            "component": "api",
+            "id": "ev-0021",
+            "kind": "trace",
+            "message": "GET /health",
+            "timestamp": "2026-01-01T00:00:19.210Z"
+          }
+        ],
+        "total": 3
+      },
+      "tool": "retrieve_traces"
+    },
+    {
+      "arguments": {
+        "cursor": 0,
+        "limit": 100
+      },
+      "latency_ms": 3.611,
+      "result": {
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "commit_position": 11,
+              "durable_position": 11,
+              "epoch": 2,
+              "rows": {
+                "account-1": 444,
+                "account-10": 680,
+                "account-11": 904,
+                "account-2": 456,
+                "account-3": 184,
+                "account-4": 614,
+                "account-5": 291,
+                "account-6": 270,
+                "account-7": 973,
+                "account-8": 990,
+                "account-9": 122
+              }
+            },
+            "component": "primary",
+            "id": "ev-0018",
+            "kind": "database",
+            "message": "Current primary state",
+            "timestamp": "2026-01-01T00:00:19.180Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 8,
+              "rows": {
+                "account-1": 444,
+                "account-2": 456,
+                "account-3": 184,
+                "account-4": 614,
+                "account-5": 291,
+                "account-6": 270,
+                "account-7": 973,
+                "account-8": 990
+              }
+            },
+            "component": "replica",
+            "id": "ev-0019",
+            "kind": "database",
+            "message": "Current replica state",
+            "timestamp": "2026-01-01T00:00:19.190Z"
+          }
+        ],
+        "total": 2
+      },
+      "tool": "inspect_database"
+    },
+    {
+      "arguments": {
+        "cursor": 0,
+        "limit": 100
+      },
+      "latency_ms": 3.231,
+      "result": {
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-1",
+              "position": 1
+            },
+            "component": "primary",
+            "id": "ev-0003",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.030Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-2",
+              "position": 2
+            },
+            "component": "primary",
+            "id": "ev-0004",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.040Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-3",
+              "position": 3
+            },
+            "component": "primary",
+            "id": "ev-0005",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.050Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-4",
+              "position": 4
+            },
+            "component": "primary",
+            "id": "ev-0006",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.060Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-5",
+              "position": 5
+            },
+            "component": "primary",
+            "id": "ev-0007",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.070Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-6",
+              "position": 6
+            },
+            "component": "primary",
+            "id": "ev-0008",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.080Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-7",
+              "position": 7
+            },
+            "component": "primary",
+            "id": "ev-0009",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.090Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-8",
+              "position": 8
+            },
+            "component": "primary",
+            "id": "ev-0010",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.100Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-9",
+              "position": 9
+            },
+            "component": "primary",
+            "id": "ev-0011",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.110Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-10",
+              "position": 10
+            },
+            "component": "primary",
+            "id": "ev-0012",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.120Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-11",
+              "position": 11
+            },
+            "component": "primary",
+            "id": "ev-0013",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:19.130Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 8
+            },
+            "component": "replica",
+            "id": "ev-0014",
+            "kind": "log",
+            "message": "Applied WAL prefix",
+            "timestamp": "2026-01-01T00:00:19.140Z"
+          }
+        ],
+        "total": 12
+      },
+      "tool": "query_logs"
+    }
+  ]
+}

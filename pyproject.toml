@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "incident-graph-bench"
+version = "0.1.0"
+description = "Evidence-grounded investigation benchmarks for stateful distributed systems"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2,<4"]
+
+[project.scripts]
+incident-bench = "incident_bench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["incident_bench*"]
+
+[tool.setuptools.package-data]
+incident_bench = ["dashboard.html"]
