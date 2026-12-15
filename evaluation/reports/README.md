@@ -1,5 +1,23 @@
 # Recorded experiments
 
+## Browser PostgreSQL/WASM validation
+
+[17 browser-generated reports](browser-postgres/summary.json) were captured from actual Chromium execution: all twelve fault families with reference investigations, one manual passing and one deliberately citation-free failing diagnosis, and three same/different-seed reproducibility runs. **16 grounded passes, 1 retained failure.** All 17 fixture hashes and scores were independently checked by the Python evaluator.
+
+The engines report PostgreSQL 19.0 via PGlite 0.6.3; pg_dump executes as WebAssembly via PGlite Tools 0.5.3. Each report records the actual version strings, browser user agent, browser-source SHA-256, SQL commands, citations, and recovery invariants. This is the explicitly labeled `browser-postgres` backend: real SQL and dump/restore, with application-log replication and controlled fault schedules. It is a browser validation batch, not a model comparison or a physical-streaming PostgreSQL benchmark.
+
+```bash
+npm ci --prefix browser
+npm run build --prefix browser
+npm exec --prefix browser -- playwright install chromium
+npm test --prefix browser
+python3 -m incident_bench rescore browser/test-results
+# Use a fresh destination to preserve previous experiments:
+python3 scripts/publish_browser_results.py browser/test-results .incident-bench/browser-reproduction
+```
+
+The suite also verifies offline boot with networking disabled, SQL read-only behavior, incomplete and incorrectly ordered recovery, report persistence/import, and mobile-width layout. [Run the live laboratory](https://harrisong.github.io/incident-graph/lab/) · [Exact browser architecture](../../docs/browser-lab.md)
+
 These are **actual executions**, with commands, timestamps, runtime metadata, and evidence saved in each report. The original Java-model collection contains 85 runs (48 passes, 37 failures). New experiments below exercise real PostgreSQL databases and native observability query engines. No LLM results are claimed.
 
 ## Real PostgreSQL: the main incident walkthrough

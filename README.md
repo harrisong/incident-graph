@@ -3,13 +3,15 @@
 [![Reproduce benchmark](https://github.com/harrisong/incident-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/harrisong/incident-graph/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Explore the benchmark dashboard](https://harrisong.github.io/incident-graph/) · [Recorded experiments](evaluation/reports/README.md) · [Architecture](docs/architecture.md)
+[Run the browser laboratory](https://harrisong.github.io/incident-graph/lab/) · [Benchmark dashboard](https://harrisong.github.io/incident-graph/) · [Recorded experiments](evaluation/reports/README.md) · [Architecture](docs/architecture.md)
 
 **Can an AI agent diagnose a distributed-system failure—and prove it?**
 
 Incident Graph is an open-source benchmark for investigating **replication, transactional durability, backup consistency, and recovery**. Its real PostgreSQL experiment pauses a streaming replica, takes a stale `pg_dump`, restores it into another database, and asks investigators to prove which committed data is missing. A broader Java state-model suite explores twelve fault/control templates. Both evaluate diagnoses against causal evidence and independently replayed recovery.
 
 **Real PostgreSQL primary/replica/restore topology · 2 PostgreSQL scenarios · 12 Java-model scenarios · actual SQL and telemetry tools · evidence scoring · executable recovery checks.**
+
+**Now executable entirely in your browser:** three PostgreSQL/WebAssembly engines, all 12 fault families, real pg_dump and SQL restores, an interactive SQL/evidence workbench, and verified recovery. [Launch the live lab →](https://harrisong.github.io/incident-graph/lab/) Its SQL is real PostgreSQL; replication delivery and fault scheduling are explicit local models. [Browser architecture and boundaries →](docs/browser-lab.md)
 
 ## Start with the engineering story
 
@@ -26,6 +28,21 @@ The dashboard makes that chain inspectable:
 The engineering work behind those claims: physical PostgreSQL replication, LSN barriers, actual dump/restore validation, isolated recovery clusters, a credential-separated evaluator, native observability adapters, and bounded tool execution. The Java suite adds controlled WAL/snapshot and state-machine counterexamples. [Detailed scenario guide →](docs/scenario-guide.md) · [How to read the scores →](docs/score-guide.md)
 
 ## Quick start
+
+### Browser-only laboratory
+
+[Open the lab](https://harrisong.github.io/incident-graph/lab/), choose **Backup from a stale replica**, and click **Start experiment**. Step through the writes, inspect primary/replica/restored SQL, select causal evidence, and test an ordered recovery plan. The reference investigator and every database operation run on your device. Completed reports persist locally; after the initial asset cache is ready, the lab also boots and runs offline.
+
+From a source checkout, build and serve it yourself (Node.js 22.12+ for building):
+
+```bash
+npm ci --prefix browser
+npm run build --prefix browser
+python3 -m http.server 8080 --directory build/site
+# Open http://localhost:8080/lab/
+```
+
+### Source checkout
 
 ```bash
 git clone https://github.com/harrisong/incident-graph.git
@@ -70,7 +87,7 @@ python3 -m incident_bench export --reports evaluation/reports --output build/sit
 python3 -m http.server 8080 --directory build/site
 ```
 
-GitHub Actions rebuilds and deploys this static dashboard on every push to `main`. Running new investigations uses the CLI or Docker lab; browsing published evidence needs no backend.
+GitHub Actions rebuilds and deploys the static dashboard and browser laboratory on every push to `main`. The browser lab executes new investigations locally; CLI/Docker remain available for the Java and physical-streaming PostgreSQL backends.
 
 ```bash
 make test
@@ -160,6 +177,8 @@ docker compose -f infrastructure/docker-compose.yml run --rm benchmark
 
 Dashboard: **http://localhost:8080**. Lab: **http://localhost:8081/health**. Compose results are saved under `evaluation/reports/docker-rules`.
 
+The dashboard image also serves the fully client-side browser laboratory at **http://localhost:8080/lab/**. Its PostgreSQL engines execute in the visitor's browser even when Docker serves the static assets.
+
 The benchmark container writes as UID/GID 1000 by default. On Linux with another user ID, prefix Compose commands with `LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)`.
 
 The local Compose evaluator token defaults to `local-benchmark-token-change-me`. To use the host CLI against it:
@@ -227,6 +246,7 @@ Every run preserves its diagnosis, errors, tool trace, evidence, post-evaluation
 
 ```text
 simulator/                Java WAL, components, fault schedules, recovery, HTTP/OTLP
+browser/                  PostgreSQL/WASM engines, interactive lab, SQL tools, browser tests
 incident_bench/           Python CLI, tools, investigators, provider adapters, scoring
 infrastructure/           Compose, collector, metrics, logs, metadata storage
 evaluation/scenarios/     Dataset catalog and scenario contract

@@ -1,5 +1,7 @@
 # Architecture
 
+The project also has a [fully browser-local implementation](browser-lab.md): three PostgreSQL/WASM engines, fault scheduling and evaluation in a Web Worker, SQL/telemetry controls, pg_dump/restore, and offline static hosting. It uses an explicitly labeled application-log replication model. The architecture below describes the server-backed Java and native PostgreSQL implementations.
+
 ## Real PostgreSQL backend
 
 `--system-backend postgres` uses `incident_bench/postgres_lab.py` and `infrastructure/postgres-lab.yml` to start a PostgreSQL primary, physical streaming standby, and independent restore target. The fault executes `pg_wal_replay_pause()` on the standby before more primary commits. Actual `pg_dump` / `pg_restore` operations then expose a stale restored row set. A SELECT-only role runs `psql` diagnostics. Recovery uses a separately provisioned three-server Compose project. Reports record SQL, fault commands, database version/image digest, archive metadata, and initial/final data fingerprints. [Full experiment →](postgres-experiment.md)

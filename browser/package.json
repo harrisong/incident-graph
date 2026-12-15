@@ -1,0 +1,21 @@
+{
+  "name": "incident-graph-browser-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-tools": "0.5.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.3"
+  }
+}

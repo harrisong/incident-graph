@@ -8,14 +8,15 @@
   <script src="./dashboard.js" defer></script>
 </head>
 <body>
-<header><a class="brand" href="#"><span aria-hidden="true">⌘</span> Incident Graph</a><nav aria-label="Main navigation"><a href="#method">The benchmark</a><a href="#scenarios">12 scenarios</a><a href="#results">Recorded runs</a><a href="https://github.com/harrisong/incident-graph">GitHub ↗</a></nav></header>
+<header><a class="brand" href="#"><span aria-hidden="true">⌘</span> Incident Graph</a><nav aria-label="Main navigation"><a href="./lab/">Browser lab ↗</a><a href="#method">The benchmark</a><a href="#scenarios">12 scenarios</a><a href="#results">Recorded runs</a><a href="https://github.com/harrisong/incident-graph">GitHub ↗</a></nav></header>
 <main>
   <section class="hero">
     <div class="eyebrow">STATEFUL SYSTEMS · EVIDENCE-GROUNDED INVESTIGATION</div>
     <h1>A real database. An explicit fault.<br><span>A verifiable recovery.</span></h1>
     <p>Pause a PostgreSQL replica. Commit more writes. Back up the stale replica and restore it into a third database. Can an investigator explain <strong>why acknowledged data is missing</strong> and verify a correct repair?</p>
-    <div class="actions"><button id="example">Walk through a recorded incident ↓</button><a class="button secondary" href="#scenarios">Explore all 12 scenarios</a></div>
+    <div class="actions"><a class="button" href="./lab/">Run PostgreSQL in your browser ↗</a><button id="example" class="secondary">Walk through a recorded incident ↓</button><a class="button secondary" href="#scenarios">Explore all 12 scenarios</a></div>
     <p class="caption">PostgreSQL 17.4 primary + streaming replica + restore target · psql / pg_dump / pg_restore · Python evidence evaluator</p>
+    <p class="caption">The browser lab runs three PostgreSQL/WASM engines and pg_dump locally, with all 12 fault schedules, SQL investigation, and verified recovery. Its replication transport is an explicit application-log model; the Docker backend above uses physical streaming replication.</p>
   </section>
 
   <section aria-labelledby="postgres-title">
@@ -71,7 +72,7 @@
   <section id="results" aria-labelledby="results-title">
     <div class="eyebrow">PUBLISHED EVIDENCE · FAILURES INCLUDED</div><h2 id="results-title">Recorded investigation runs</h2>
     <p class="caption">Statistics are per-run macro averages for the current filters. Repeated seeds and validation batches are not independent fault families. Incomplete investigations count as failures; setup failures without a run report are recorded separately in CLI batch summaries.</p>
-    <div class="toolbar"><label>System<select id="system"><option value="">All systems</option><option value="postgres">Real PostgreSQL</option><option value="java-model">Java model</option></select></label><label>Investigator<select id="agent"><option value="">All investigators</option></select></label><label>Scenario<select id="scenario"><option value="">All scenarios</option></select></label><label>Tool backend<select id="backend"><option value="">All backends</option><option value="postgres">psql / pg_dump</option><option value="fixture">Fixture API</option><option value="observability">Prometheus / Loki / Jaeger</option></select></label><label>Result<select id="status"><option value="">All results</option><option value="pass">Grounded success</option><option value="fail">Failed investigations</option></select></label><button id="refresh" class="secondary">Refresh</button></div>
+    <div class="toolbar"><label>System<select id="system"><option value="">All systems</option><option value="browser-postgres">Browser PostgreSQL/WASM</option><option value="postgres">Real PostgreSQL</option><option value="java-model">Java model</option></select></label><label>Investigator<select id="agent"><option value="">All investigators</option></select></label><label>Scenario<select id="scenario"><option value="">All scenarios</option></select></label><label>Tool backend<select id="backend"><option value="">All backends</option><option value="browser-sql">Local SQL / pg_dump WASM</option><option value="postgres">psql / pg_dump</option><option value="fixture">Fixture API</option><option value="observability">Prometheus / Loki / Jaeger</option></select></label><label>Result<select id="status"><option value="">All results</option><option value="pass">Grounded success</option><option value="fail">Failed investigations</option></select></label><button id="refresh" class="secondary">Refresh</button></div>
     <div class="stats" id="stats" aria-live="polite"></div>
     <div class="table-wrap"><table><thead><tr><th>Scenario / seed</th><th>Investigator / backend</th><th>Cause F1</th><th>Evidence F1</th><th>Recovery</th><th>Calls / time</th><th>Result</th><th>Report</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No matching reports. Run <code>python3 -m incident_bench benchmark</code> or change the filters.</div></div>
     <div class="pagination"><span id="page-info" aria-live="polite"></span><button id="previous" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>

@@ -30,6 +30,15 @@ jobs:
         run: python -m unittest discover -s tests -p test_publishing.py -v
       - name: Export complete published runs
         run: python -m incident_bench export --reports evaluation/reports --output build/site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+      - name: Build the browser-only PostgreSQL laboratory
+        run: |
+          npm ci --prefix browser
+          npm run build --prefix browser
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

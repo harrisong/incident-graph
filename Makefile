@@ -1,4 +1,4 @@
-.PHONY: build test benchmark dashboard clean
+.PHONY: build test benchmark dashboard browser browser-test clean
 
 build:
 	python3 scripts/build.py
@@ -11,6 +11,15 @@ benchmark: build
 
 dashboard:
 	python3 -m incident_bench serve
+
+browser:
+	npm ci --prefix browser
+	npm run build --prefix browser
+
+browser-test: browser
+	npm exec --prefix browser -- playwright install chromium
+	npm test --prefix browser
+	python3 -m incident_bench rescore browser/test-results
 
 clean:
 	python3 -c "import shutil; shutil.rmtree('build', ignore_errors=True)"

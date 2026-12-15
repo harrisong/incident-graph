@@ -7,3 +7,5 @@ build
 evaluation/reports/*/*.json
 *.egg-info
 .env
+**/node_modules
+**/test-results

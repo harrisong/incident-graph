@@ -8,6 +8,35 @@ permissions:
   contents: read
 
 jobs:
+  browser-postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile the browser lab and WebAssembly assets
+        run: |
+          npm ci --prefix browser
+          npm run build --prefix browser
+      - name: Install Chromium
+        working-directory: browser
+        run: npx playwright install --with-deps chromium
+      - name: Execute all faults, SQL, recovery ordering, offline boot, and deterministic replay in a browser
+        run: npm test --prefix browser
+      - name: Independently rescore browser-generated reports in Python
+        run: python -m incident_bench rescore browser/test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-postgres-experiments
+          path: browser/test-results
+
   invariants-and-benchmark:
     runs-on: ubuntu-latest
     strategy:

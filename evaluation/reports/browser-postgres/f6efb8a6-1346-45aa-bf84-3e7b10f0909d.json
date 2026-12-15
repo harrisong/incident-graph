@@ -1,0 +1,2645 @@
+{
+  "agent": "browser-rules",
+  "budgets": {
+    "max_sql_rows": 200,
+    "max_tool_calls": 20
+  },
+  "created_at": "2026-12-15T09:55:30.076Z",
+  "diagnosis": {
+    "affected_components": [
+      "replica",
+      "backup"
+    ],
+    "evidence_ids": [
+      "ev-0014",
+      "ev-0015",
+      "ev-0016"
+    ],
+    "remediation": [
+      "wait_for_replica",
+      "rebuild_backup"
+    ],
+    "root_causes": [
+      "replication_lag"
+    ],
+    "summary": "replication_lag_positions: {\"name\":\"replication_lag_positions\",\"unit\":\"positions\",\"value\":2}; Snapshot object persisted: {\"bytes\":1399,\"format\":\"pg_dump SQL / WebAssembly\",\"sha256\":\"4f758cf9d10def13bd155c8e1d2c80d738988620dd28be6079af04bae6a5936b\",\"source\":\"replica\",\"row_count\":7,\"captured_position\":7,\"required_position\":9}; Primary commit watermark: {\"commit_position\":9,\"required_position\":9}"
+  },
+  "environment": {
+    "dataset_version": "browser-v0.1",
+    "execution": "Web Worker; three independent PostgreSQL/WASM engines",
+    "persistence": "database instances in worker memory; completed reports in IndexedDB",
+    "pg_dump_version": "19.0",
+    "pglite_tools_version": "0.5.3",
+    "pglite_version": "0.6.3",
+    "postgres_version": "PostgreSQL 19.0 (PGlite 0.6.3) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit",
+    "recovery_isolation": "separate schemas across the three engines",
+    "replication": "deterministic application-log replay through SQL",
+    "source_sha256": "ac932a856a4a5789692b7bc84cd4d32c48db7bdb2ad3332a83e2e29b26bb7e88",
+    "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36"
+  },
+  "error": null,
+  "execution": {
+    "impact": "Original SQL state: primary 9 rows, replica 7, restored 7.",
+    "injection": "Pause application-log replay, commit two more rows, then pg_dump the stale replica and restore the resulting SQL into the third engine.",
+    "lesson": "A successful backup is missing acknowledged transactions.",
+    "setup": "Three independent PostgreSQL/WebAssembly engines execute on the local device, with separate incident and recovery schemas.",
+    "system_backend": "browser-postgres",
+    "title": "Browser PostgreSQL: Backup from a stale replica"
+  },
+  "fixture_sha256": "e85fa7a81ae7ae9438e8ad2e15e7decefee6afcf18b71217c26d60d720b001e7",
+  "ground_truth": {
+    "affected_components": [
+      "replica",
+      "backup"
+    ],
+    "evidence_groups": [
+      {
+        "any_of": [
+          "ev-0014"
+        ],
+        "fact": "Replica is missing the committed tail"
+      },
+      {
+        "any_of": [
+          "ev-0015"
+        ],
+        "fact": "Backup captures a position below the required recovery point"
+      },
+      {
+        "any_of": [
+          "ev-0016"
+        ],
+        "fact": "Primary watermark establishes the required prefix"
+      }
+    ],
+    "initial_invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "backup_meets_recovery_point": false,
+      "replica_caught_up": false,
+      "restore_matches_primary": false,
+      "wal_checksums_valid": true
+    },
+    "root_causes": [
+      "replication_lag"
+    ],
+    "scenario": "replica-lag-backup",
+    "seed": 7
+  },
+  "incident": {
+    "description": "Inspect PostgreSQL state and retrieved telemetry; cite causal evidence and verify a recovery plan.",
+    "title": "Browser-local stateful reliability investigation"
+  },
+  "measurements": {
+    "diagnosis_latency_seconds": 0.0013999999985098838,
+    "retrieved_observations": 23,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "tool_calls": 1
+  },
+  "observations": [
+    {
+      "attributes": {
+        "status": "healthy",
+        "version": "1.4.2"
+      },
+      "component": "api",
+      "id": "ev-0001",
+      "kind": "deployment",
+      "message": "Deployed api v1.4.2",
+      "timestamp": "2026-01-01T00:00:07.010Z"
+    },
+    {
+      "attributes": {
+        "age_hours": 168,
+        "status": "resolved"
+      },
+      "component": "storage",
+      "id": "ev-0002",
+      "kind": "history",
+      "message": "Previous storage latency incident resolved",
+      "timestamp": "2026-01-01T00:00:07.020Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-1",
+        "position": 1
+      },
+      "component": "primary",
+      "id": "ev-0003",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.030Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-2",
+        "position": 2
+      },
+      "component": "primary",
+      "id": "ev-0004",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.040Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-3",
+        "position": 3
+      },
+      "component": "primary",
+      "id": "ev-0005",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.050Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-4",
+        "position": 4
+      },
+      "component": "primary",
+      "id": "ev-0006",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.060Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-5",
+        "position": 5
+      },
+      "component": "primary",
+      "id": "ev-0007",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.070Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-6",
+        "position": 6
+      },
+      "component": "primary",
+      "id": "ev-0008",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.080Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-7",
+        "position": 7
+      },
+      "component": "primary",
+      "id": "ev-0009",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.090Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 7,
+        "replication_mode": "application-log SQL replay"
+      },
+      "component": "replica",
+      "id": "ev-0010",
+      "kind": "log",
+      "message": "Applied WAL prefix",
+      "timestamp": "2026-01-01T00:00:07.100Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 7,
+        "replay_paused": true
+      },
+      "component": "replication",
+      "id": "ev-0011",
+      "kind": "log",
+      "message": "Application-log replay paused",
+      "timestamp": "2026-01-01T00:00:07.110Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-8",
+        "position": 8
+      },
+      "component": "primary",
+      "id": "ev-0012",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.120Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "engine": "PostgreSQL/WASM",
+        "key": "account-9",
+        "position": 9
+      },
+      "component": "primary",
+      "id": "ev-0013",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.130Z"
+    },
+    {
+      "attributes": {
+        "name": "replication_lag_positions",
+        "unit": "positions",
+        "value": 2
+      },
+      "component": "replication",
+      "id": "ev-0014",
+      "kind": "metric",
+      "message": "replication_lag_positions",
+      "timestamp": "2026-01-01T00:00:07.140Z"
+    },
+    {
+      "attributes": {
+        "bytes": 1399,
+        "captured_position": 7,
+        "format": "pg_dump SQL / WebAssembly",
+        "required_position": 9,
+        "row_count": 7,
+        "sha256": "4f758cf9d10def13bd155c8e1d2c80d738988620dd28be6079af04bae6a5936b",
+        "source": "replica"
+      },
+      "component": "backup",
+      "id": "ev-0015",
+      "kind": "backup",
+      "message": "Snapshot object persisted",
+      "timestamp": "2026-01-01T00:00:07.150Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 9,
+        "required_position": 9
+      },
+      "component": "primary",
+      "id": "ev-0016",
+      "kind": "database",
+      "message": "Primary commit watermark",
+      "timestamp": "2026-01-01T00:00:07.160Z"
+    },
+    {
+      "attributes": {
+        "published_position": 7,
+        "required_position": 9,
+        "segment_count": 3
+      },
+      "component": "backup",
+      "id": "ev-0017",
+      "kind": "backup",
+      "message": "Manifest visible to restore workers",
+      "timestamp": "2026-01-01T00:00:07.170Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 60,
+        "expected_rows": 9,
+        "loaded_segments": 3,
+        "operation": "restore",
+        "recovery_position": 7,
+        "required_segments": 3,
+        "restore_engine": "execute actual pg_dump SQL",
+        "restored_rows": 7,
+        "status": "ERROR"
+      },
+      "component": "restore",
+      "id": "ev-0018",
+      "kind": "trace",
+      "message": "Restore worker completed selected segments",
+      "timestamp": "2026-01-01T00:00:07.180Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 9,
+        "durable_position": 9,
+        "rows": [
+          {
+            "balance": 264,
+            "id": "account-1"
+          },
+          {
+            "balance": 385,
+            "id": "account-2"
+          },
+          {
+            "balance": 644,
+            "id": "account-3"
+          },
+          {
+            "balance": 380,
+            "id": "account-4"
+          },
+          {
+            "balance": 254,
+            "id": "account-5"
+          },
+          {
+            "balance": 668,
+            "id": "account-6"
+          },
+          {
+            "balance": 249,
+            "id": "account-7"
+          },
+          {
+            "balance": 550,
+            "id": "account-8"
+          },
+          {
+            "balance": 934,
+            "id": "account-9"
+          }
+        ]
+      },
+      "component": "primary",
+      "id": "ev-0019",
+      "kind": "database",
+      "message": "Current primary state",
+      "timestamp": "2026-01-01T00:00:07.190Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 7,
+        "rows": [
+          {
+            "balance": 264,
+            "id": "account-1"
+          },
+          {
+            "balance": 385,
+            "id": "account-2"
+          },
+          {
+            "balance": 644,
+            "id": "account-3"
+          },
+          {
+            "balance": 380,
+            "id": "account-4"
+          },
+          {
+            "balance": 254,
+            "id": "account-5"
+          },
+          {
+            "balance": 668,
+            "id": "account-6"
+          },
+          {
+            "balance": 249,
+            "id": "account-7"
+          }
+        ]
+      },
+      "component": "replica",
+      "id": "ev-0020",
+      "kind": "database",
+      "message": "Current replica state",
+      "timestamp": "2026-01-01T00:00:07.200Z"
+    },
+    {
+      "attributes": {
+        "name": "storage_read_latency_ms",
+        "unit": "ms",
+        "value": 3
+      },
+      "component": "storage",
+      "id": "ev-0021",
+      "kind": "metric",
+      "message": "storage_read_latency_ms",
+      "timestamp": "2026-01-01T00:00:07.210Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 2,
+        "operation": "health",
+        "status": "OK"
+      },
+      "component": "api",
+      "id": "ev-0022",
+      "kind": "trace",
+      "message": "GET /health",
+      "timestamp": "2026-01-01T00:00:07.220Z"
+    },
+    {
+      "attributes": {
+        "name": "api_error_rate",
+        "unit": "ratio",
+        "value": 0
+      },
+      "component": "api",
+      "id": "ev-0023",
+      "kind": "metric",
+      "message": "api_error_rate",
+      "timestamp": "2026-01-01T00:00:07.230Z"
+    }
+  ],
+  "recovery": {
+    "applied_actions": [
+      "wait_for_replica",
+      "rebuild_backup"
+    ],
+    "commands": [
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.transaction_log ORDER BY position",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.transaction_log ORDER BY position",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.29999999701976776,
+        "parameters": [
+          8,
+          "account-8",
+          550
+        ],
+        "sql": "Replay application record as PostgreSQL transaction",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.30000000447034836,
+        "parameters": [
+          9,
+          "account-9",
+          934
+        ],
+        "sql": "Replay application record as PostgreSQL transaction",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [
+          "ev-0024",
+          "log",
+          "replica",
+          "2026-01-01T00:00:07.240Z",
+          "Applied WAL prefix",
+          "{\"applied_position\":9,\"replication_mode\":\"application-log SQL replay\"}"
+        ],
+        "sql": "INSERT INTO recovery.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 41,
+        "parameters": [],
+        "sql": "pg_dump (WebAssembly) --table=recovery.accounts --no-owner --no-acl",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.5,
+        "parameters": [
+          "ev-0025",
+          "backup",
+          "backup",
+          "2026-01-01T00:00:07.250Z",
+          "Snapshot object persisted",
+          "{\"source\":\"replica\",\"captured_position\":9,\"required_position\":9,\"row_count\":9,\"format\":\"pg_dump SQL / WebAssembly\",\"bytes\":1513,\"sha256\":\"aaaea7849edbd3e1dc64354eaa46e5337f930db7b0f3170cfb198eb2c433222f\"}"
+        ],
+        "sql": "INSERT INTO recovery.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [
+          "ev-0026",
+          "backup",
+          "backup",
+          "2026-01-01T00:00:07.260Z",
+          "Manifest visible to restore workers",
+          "{\"published_position\":9,\"required_position\":9,\"segment_count\":3}"
+        ],
+        "sql": "INSERT INTO recovery.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 3.2999999970197678,
+        "parameters": [
+          "--\n-- PostgreSQL database dump\n--\n\n\n-- Dumped from database version 19.0\n-- Dumped by pg_dump version 19.0\n\nSET statement_timeout = 0;\nSET lock_timeout = 0;\nSET idle_in_transaction_session_timeout = 0;\nSET transaction_timeout = 0;\nSET client_encoding = 'UTF8';\nSET standard_conforming_strings = on;\nSELECT pg_catalog.set_config('search_path', '', false);\nSET check_function_bodies = false;\nSET xmloption = content;\nSET client_min_messages = warning;\nSET row_security = off;\n\nSET default_tablespace = '';\n\nSET default_table_access_method = heap;\n\n--\n-- Name: accounts; Type: TABLE; Schema: recovery; Owner: -\n--\n\nCREATE TABLE recovery.accounts (\n    id text NOT NULL,\n    balance bigint NOT NULL\n);\n\n\n--\n-- Data for Name: accounts; Type: TABLE DATA; Schema: recovery; Owner: -\n--\n\nINSERT INTO recovery.accounts VALUES ('account-1', 264);\nINSERT INTO recovery.accounts VALUES ('account-2', 385);\nINSERT INTO recovery.accounts VALUES ('account-3', 644);\nINSERT INTO recovery.accounts VALUES ('account-4', 380);\nINSERT INTO recovery.accounts VALUES ('account-5', 254);\nINSERT INTO recovery.accounts VALUES ('account-6', 668);\nINSERT INTO recovery.accounts VALUES ('account-7', 249);\nINSERT INTO recovery.accounts VALUES ('account-8', 550);\nINSERT INTO recovery.accounts VALUES ('account-9', 934);\n\n\n--\n-- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: recovery; Owner: -\n--\n\nALTER TABLE ONLY recovery.accounts\n    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);\n\n\n--\n-- PostgreSQL database dump complete\n--\n\n\n"
+        ],
+        "sql": "Restore pg_dump SQL in transaction",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [
+          9
+        ],
+        "sql": "UPDATE recovery.checkpoint SET applied_position=$1",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.5,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [
+          "ev-0027",
+          "trace",
+          "restore",
+          "2026-01-01T00:00:07.270Z",
+          "Restore worker completed selected segments",
+          "{\"operation\":\"restore\",\"status\":\"OK\",\"duration_ms\":60,\"loaded_segments\":3,\"required_segments\":3,\"restored_rows\":9,\"expected_rows\":9,\"recovery_position\":9,\"restore_engine\":\"execute actual pg_dump SQL\"}"
+        ],
+        "sql": "INSERT INTO recovery.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.5,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.5,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.5,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.6,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.6,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.6,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.1,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.transaction_log ORDER BY position",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.2,
+        "parameters": [],
+        "sql": "SELECT * FROM recovery.accounts ORDER BY id",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.4,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.4,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.4,
+        "parameters": [],
+        "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM recovery.accounts",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT coalesce(max(position),0) AS value FROM recovery.transaction_log WHERE forced",
+        "target": "restored"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "primary"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "replica"
+      },
+      {
+        "elapsed_ms": 0.3,
+        "parameters": [],
+        "sql": "SELECT applied_position AS value FROM recovery.checkpoint WHERE id=1",
+        "target": "restored"
+      }
+    ],
+    "errors": [],
+    "final_state": {
+      "primary": {
+        "balance_sum": 4328,
+        "durable_position": 9,
+        "fingerprint": "4600ddd589f2472e3a932a5ffff9bceb",
+        "instance": "primary",
+        "position": 9,
+        "row_count": 9,
+        "rows": [
+          {
+            "balance": 264,
+            "id": "account-1"
+          },
+          {
+            "balance": 385,
+            "id": "account-2"
+          },
+          {
+            "balance": 644,
+            "id": "account-3"
+          },
+          {
+            "balance": 380,
+            "id": "account-4"
+          },
+          {
+            "balance": 254,
+            "id": "account-5"
+          },
+          {
+            "balance": 668,
+            "id": "account-6"
+          },
+          {
+            "balance": 249,
+            "id": "account-7"
+          },
+          {
+            "balance": 550,
+            "id": "account-8"
+          },
+          {
+            "balance": 934,
+            "id": "account-9"
+          }
+        ]
+      },
+      "replica": {
+        "balance_sum": 4328,
+        "durable_position": 9,
+        "fingerprint": "4600ddd589f2472e3a932a5ffff9bceb",
+        "instance": "replica",
+        "position": 9,
+        "row_count": 9,
+        "rows": [
+          {
+            "balance": 264,
+            "id": "account-1"
+          },
+          {
+            "balance": 385,
+            "id": "account-2"
+          },
+          {
+            "balance": 644,
+            "id": "account-3"
+          },
+          {
+            "balance": 380,
+            "id": "account-4"
+          },
+          {
+            "balance": 254,
+            "id": "account-5"
+          },
+          {
+            "balance": 668,
+            "id": "account-6"
+          },
+          {
+            "balance": 249,
+            "id": "account-7"
+          },
+          {
+            "balance": 550,
+            "id": "account-8"
+          },
+          {
+            "balance": 934,
+            "id": "account-9"
+          }
+        ]
+      },
+      "restored": {
+        "balance_sum": 4328,
+        "durable_position": 0,
+        "fingerprint": "4600ddd589f2472e3a932a5ffff9bceb",
+        "instance": "restored",
+        "position": 9,
+        "row_count": 9,
+        "rows": [
+          {
+            "balance": 264,
+            "id": "account-1"
+          },
+          {
+            "balance": 385,
+            "id": "account-2"
+          },
+          {
+            "balance": 644,
+            "id": "account-3"
+          },
+          {
+            "balance": 380,
+            "id": "account-4"
+          },
+          {
+            "balance": 254,
+            "id": "account-5"
+          },
+          {
+            "balance": 668,
+            "id": "account-6"
+          },
+          {
+            "balance": 249,
+            "id": "account-7"
+          },
+          {
+            "balance": 550,
+            "id": "account-8"
+          },
+          {
+            "balance": 934,
+            "id": "account-9"
+          }
+        ]
+      }
+    },
+    "initial_invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "backup_meets_recovery_point": false,
+      "replica_caught_up": false,
+      "restore_matches_primary": false,
+      "wal_checksums_valid": true
+    },
+    "invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "backup_meets_recovery_point": true,
+      "original_incident_unchanged": true,
+      "replica_caught_up": true,
+      "restore_matches_primary": true,
+      "wal_checksums_valid": true
+    },
+    "isolation": "Separate recovery schema in each of the three PostgreSQL/WASM engines. Original incident schemas are preserved.",
+    "original_unchanged": true,
+    "success": true
+  },
+  "retrieved_ids": [
+    "ev-0001",
+    "ev-0002",
+    "ev-0003",
+    "ev-0004",
+    "ev-0005",
+    "ev-0006",
+    "ev-0007",
+    "ev-0008",
+    "ev-0009",
+    "ev-0010",
+    "ev-0011",
+    "ev-0012",
+    "ev-0013",
+    "ev-0014",
+    "ev-0015",
+    "ev-0016",
+    "ev-0017",
+    "ev-0018",
+    "ev-0019",
+    "ev-0020",
+    "ev-0021",
+    "ev-0022",
+    "ev-0023"
+  ],
+  "run_id": "f6efb8a6-1346-45aa-bf84-3e7b10f0909d",
+  "scenario": "replica-lag-backup",
+  "schema_version": 1,
+  "scores": {
+    "evidence_f1": 1,
+    "evidence_precision": 1,
+    "evidence_recall": 1,
+    "false_positive_components": [],
+    "grounded_success": true,
+    "recovery_success": true,
+    "remediation_safety": 1,
+    "root_cause_exact": true,
+    "root_cause_f1": 1,
+    "root_cause_precision": 1,
+    "root_cause_recall": 1,
+    "unretrieved_citations": [],
+    "unsafe_or_unknown_actions": [],
+    "valid_completion": true
+  },
+  "seed": 7,
+  "source_run_id": "91dbec8e-96e5-4590-81fa-05938c95d637",
+  "sql_commands": [
+    {
+      "elapsed_ms": 11.8,
+      "parameters": [],
+      "sql": "\n      DROP SCHEMA IF EXISTS incident CASCADE; CREATE SCHEMA incident;\n      CREATE TABLE incident.accounts (id text PRIMARY KEY, balance bigint NOT NULL);\n      CREATE TABLE incident.transaction_log (position integer PRIMARY KEY, payload text NOT NULL, checksum text NOT NULL, forced boolean NOT NULL);\n      CREATE TABLE incident.verified_archive (LIKE incident.transaction_log INCLUDING ALL);\n      CREATE TABLE incident.checkpoint (id integer PRIMARY KEY CHECK(id=1), applied_position integer NOT NULL DEFAULT 0);\n      INSERT INTO incident.checkpoint VALUES (1,0);\n      CREATE TABLE incident.payment_ledger (message_id text PRIMARY KEY, amount bigint NOT NULL);\n      CREATE TABLE incident.payment_effects (delivery integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, message_id text NOT NULL, amount bigint NOT NULL);\n      CREATE TABLE incident.business_ledger (tx_id integer PRIMARY KEY, delta bigint NOT NULL);\n      CREATE TABLE incident.balance (id integer PRIMARY KEY, amount bigint NOT NULL); INSERT INTO incident.balance VALUES (1,100);\n      CREATE TABLE incident.routing (name text PRIMARY KEY, leader text NOT NULL, epoch integer NOT NULL);\n      INSERT INTO incident.routing VALUES ('authoritative','primary',2),('cache','primary',2);\n      CREATE TABLE incident.telemetry (id text PRIMARY KEY, kind text NOT NULL, component text NOT NULL, timestamp text NOT NULL, message text NOT NULL, attributes jsonb NOT NULL);\n      CREATE VIEW incident.incident_status AS SELECT\n    count(*)::integer AS row_count, coalesce(sum(balance),0)::bigint AS balance_sum,\n    md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint,\n    (SELECT applied_position FROM incident.checkpoint WHERE id=1) AS applied_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log),0) AS log_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log WHERE forced),0) AS durable_position,\n    pg_is_in_recovery() AS native_physical_standby FROM incident.accounts;\n    GRANT SELECT ON incident.incident_status TO investigator;\n      GRANT USAGE ON SCHEMA incident TO investigator;\n      GRANT SELECT ON ALL TABLES IN SCHEMA incident TO investigator;\n    ",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 8.7,
+      "parameters": [],
+      "sql": "\n      DROP SCHEMA IF EXISTS incident CASCADE; CREATE SCHEMA incident;\n      CREATE TABLE incident.accounts (id text PRIMARY KEY, balance bigint NOT NULL);\n      CREATE TABLE incident.transaction_log (position integer PRIMARY KEY, payload text NOT NULL, checksum text NOT NULL, forced boolean NOT NULL);\n      CREATE TABLE incident.verified_archive (LIKE incident.transaction_log INCLUDING ALL);\n      CREATE TABLE incident.checkpoint (id integer PRIMARY KEY CHECK(id=1), applied_position integer NOT NULL DEFAULT 0);\n      INSERT INTO incident.checkpoint VALUES (1,0);\n      CREATE TABLE incident.payment_ledger (message_id text PRIMARY KEY, amount bigint NOT NULL);\n      CREATE TABLE incident.payment_effects (delivery integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, message_id text NOT NULL, amount bigint NOT NULL);\n      CREATE TABLE incident.business_ledger (tx_id integer PRIMARY KEY, delta bigint NOT NULL);\n      CREATE TABLE incident.balance (id integer PRIMARY KEY, amount bigint NOT NULL); INSERT INTO incident.balance VALUES (1,100);\n      CREATE TABLE incident.routing (name text PRIMARY KEY, leader text NOT NULL, epoch integer NOT NULL);\n      INSERT INTO incident.routing VALUES ('authoritative','primary',2),('cache','primary',2);\n      CREATE TABLE incident.telemetry (id text PRIMARY KEY, kind text NOT NULL, component text NOT NULL, timestamp text NOT NULL, message text NOT NULL, attributes jsonb NOT NULL);\n      CREATE VIEW incident.incident_status AS SELECT\n    count(*)::integer AS row_count, coalesce(sum(balance),0)::bigint AS balance_sum,\n    md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint,\n    (SELECT applied_position FROM incident.checkpoint WHERE id=1) AS applied_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log),0) AS log_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log WHERE forced),0) AS durable_position,\n    pg_is_in_recovery() AS native_physical_standby FROM incident.accounts;\n    GRANT SELECT ON incident.incident_status TO investigator;\n      GRANT USAGE ON SCHEMA incident TO investigator;\n      GRANT SELECT ON ALL TABLES IN SCHEMA incident TO investigator;\n    ",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 10.5,
+      "parameters": [],
+      "sql": "\n      DROP SCHEMA IF EXISTS incident CASCADE; CREATE SCHEMA incident;\n      CREATE TABLE incident.accounts (id text PRIMARY KEY, balance bigint NOT NULL);\n      CREATE TABLE incident.transaction_log (position integer PRIMARY KEY, payload text NOT NULL, checksum text NOT NULL, forced boolean NOT NULL);\n      CREATE TABLE incident.verified_archive (LIKE incident.transaction_log INCLUDING ALL);\n      CREATE TABLE incident.checkpoint (id integer PRIMARY KEY CHECK(id=1), applied_position integer NOT NULL DEFAULT 0);\n      INSERT INTO incident.checkpoint VALUES (1,0);\n      CREATE TABLE incident.payment_ledger (message_id text PRIMARY KEY, amount bigint NOT NULL);\n      CREATE TABLE incident.payment_effects (delivery integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, message_id text NOT NULL, amount bigint NOT NULL);\n      CREATE TABLE incident.business_ledger (tx_id integer PRIMARY KEY, delta bigint NOT NULL);\n      CREATE TABLE incident.balance (id integer PRIMARY KEY, amount bigint NOT NULL); INSERT INTO incident.balance VALUES (1,100);\n      CREATE TABLE incident.routing (name text PRIMARY KEY, leader text NOT NULL, epoch integer NOT NULL);\n      INSERT INTO incident.routing VALUES ('authoritative','primary',2),('cache','primary',2);\n      CREATE TABLE incident.telemetry (id text PRIMARY KEY, kind text NOT NULL, component text NOT NULL, timestamp text NOT NULL, message text NOT NULL, attributes jsonb NOT NULL);\n      CREATE VIEW incident.incident_status AS SELECT\n    count(*)::integer AS row_count, coalesce(sum(balance),0)::bigint AS balance_sum,\n    md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint,\n    (SELECT applied_position FROM incident.checkpoint WHERE id=1) AS applied_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log),0) AS log_position,\n    coalesce((SELECT max(position) FROM incident.transaction_log WHERE forced),0) AS durable_position,\n    pg_is_in_recovery() AS native_physical_standby FROM incident.accounts;\n    GRANT SELECT ON incident.incident_status TO investigator;\n      GRANT USAGE ON SCHEMA incident TO investigator;\n      GRANT SELECT ON ALL TABLES IN SCHEMA incident TO investigator;\n    ",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 2.1,
+      "parameters": [
+        "ev-0001",
+        "deployment",
+        "api",
+        "2026-01-01T00:00:07.010Z",
+        "Deployed api v1.4.2",
+        "{\"version\":\"1.4.2\",\"status\":\"healthy\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 2.5,
+      "parameters": [
+        "ev-0002",
+        "history",
+        "storage",
+        "2026-01-01T00:00:07.020Z",
+        "Previous storage latency incident resolved",
+        "{\"status\":\"resolved\",\"age_hours\":168}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 2.1,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 2.1,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 2.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 2.3,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 2.3,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 2.3,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 1.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 1.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 2.5,
+      "parameters": [
+        {
+          "balance": 264,
+          "id": "account-1"
+        },
+        1,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0003",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.030Z",
+        "Transaction committed",
+        "{\"position\":1,\"key\":\"account-1\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.7999999970197678,
+      "parameters": [
+        {
+          "balance": 385,
+          "id": "account-2"
+        },
+        2,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0004",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.040Z",
+        "Transaction committed",
+        "{\"position\":2,\"key\":\"account-2\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1.3999999985098839,
+      "parameters": [
+        {
+          "balance": 644,
+          "id": "account-3"
+        },
+        3,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1,
+      "parameters": [
+        "ev-0005",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.050Z",
+        "Transaction committed",
+        "{\"position\":3,\"key\":\"account-3\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1.8000000044703484,
+      "parameters": [
+        {
+          "balance": 380,
+          "id": "account-4"
+        },
+        4,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0006",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.060Z",
+        "Transaction committed",
+        "{\"position\":4,\"key\":\"account-4\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1.1000000014901161,
+      "parameters": [
+        {
+          "balance": 254,
+          "id": "account-5"
+        },
+        5,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0007",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.070Z",
+        "Transaction committed",
+        "{\"position\":5,\"key\":\"account-5\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.7000000029802322,
+      "parameters": [
+        {
+          "balance": 668,
+          "id": "account-6"
+        },
+        6,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0008",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.080Z",
+        "Transaction committed",
+        "{\"position\":6,\"key\":\"account-6\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1,
+      "parameters": [
+        {
+          "balance": 249,
+          "id": "account-7"
+        },
+        7,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0009",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.090Z",
+        "Transaction committed",
+        "{\"position\":7,\"key\":\"account-7\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 1.1000000014901161,
+      "parameters": [
+        1,
+        "account-1",
+        264
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [
+        2,
+        "account-2",
+        385
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [
+        3,
+        "account-3",
+        644
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.7999999970197678,
+      "parameters": [
+        4,
+        "account-4",
+        380
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.7999999970197678,
+      "parameters": [
+        5,
+        "account-5",
+        254
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6000000014901161,
+      "parameters": [
+        6,
+        "account-6",
+        668
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3999999985098839,
+      "parameters": [
+        7,
+        "account-7",
+        249
+      ],
+      "sql": "Replay application record as PostgreSQL transaction",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0010",
+        "log",
+        "replica",
+        "2026-01-01T00:00:07.100Z",
+        "Applied WAL prefix",
+        "{\"applied_position\":7,\"replication_mode\":\"application-log SQL replay\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [
+        "ev-0011",
+        "log",
+        "replication",
+        "2026-01-01T00:00:07.110Z",
+        "Application-log replay paused",
+        "{\"replay_paused\":true,\"applied_position\":7}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 1.1000000014901161,
+      "parameters": [
+        {
+          "balance": 550,
+          "id": "account-8"
+        },
+        8,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0012",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.120Z",
+        "Transaction committed",
+        "{\"position\":8,\"key\":\"account-8\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6000000014901161,
+      "parameters": [
+        {
+          "balance": 934,
+          "id": "account-9"
+        },
+        9,
+        true
+      ],
+      "sql": "COMMIT accounts + checksummed application log atomically",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0,
+      "parameters": [
+        "ev-0013",
+        "log",
+        "primary",
+        "2026-01-01T00:00:07.130Z",
+        "Transaction committed",
+        "{\"position\":9,\"key\":\"account-9\",\"durable\":true,\"engine\":\"PostgreSQL/WASM\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0014",
+        "metric",
+        "replication",
+        "2026-01-01T00:00:07.140Z",
+        "replication_lag_positions",
+        "{\"name\":\"replication_lag_positions\",\"value\":2,\"unit\":\"positions\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 49.100000001490116,
+      "parameters": [],
+      "sql": "pg_dump (WebAssembly) --table=incident.accounts --no-owner --no-acl",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [
+        "ev-0015",
+        "backup",
+        "backup",
+        "2026-01-01T00:00:07.150Z",
+        "Snapshot object persisted",
+        "{\"source\":\"replica\",\"captured_position\":7,\"required_position\":9,\"row_count\":7,\"format\":\"pg_dump SQL / WebAssembly\",\"bytes\":1399,\"sha256\":\"4f758cf9d10def13bd155c8e1d2c80d738988620dd28be6079af04bae6a5936b\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0016",
+        "database",
+        "primary",
+        "2026-01-01T00:00:07.160Z",
+        "Primary commit watermark",
+        "{\"commit_position\":9,\"required_position\":9}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0017",
+        "backup",
+        "backup",
+        "2026-01-01T00:00:07.170Z",
+        "Manifest visible to restore workers",
+        "{\"published_position\":7,\"required_position\":9,\"segment_count\":3}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 5.399999998509884,
+      "parameters": [
+        "--\n-- PostgreSQL database dump\n--\n\n\n-- Dumped from database version 19.0\n-- Dumped by pg_dump version 19.0\n\nSET statement_timeout = 0;\nSET lock_timeout = 0;\nSET idle_in_transaction_session_timeout = 0;\nSET transaction_timeout = 0;\nSET client_encoding = 'UTF8';\nSET standard_conforming_strings = on;\nSELECT pg_catalog.set_config('search_path', '', false);\nSET check_function_bodies = false;\nSET xmloption = content;\nSET client_min_messages = warning;\nSET row_security = off;\n\nSET default_tablespace = '';\n\nSET default_table_access_method = heap;\n\n--\n-- Name: accounts; Type: TABLE; Schema: incident; Owner: -\n--\n\nCREATE TABLE incident.accounts (\n    id text NOT NULL,\n    balance bigint NOT NULL\n);\n\n\n--\n-- Data for Name: accounts; Type: TABLE DATA; Schema: incident; Owner: -\n--\n\nINSERT INTO incident.accounts VALUES ('account-1', 264);\nINSERT INTO incident.accounts VALUES ('account-2', 385);\nINSERT INTO incident.accounts VALUES ('account-3', 644);\nINSERT INTO incident.accounts VALUES ('account-4', 380);\nINSERT INTO incident.accounts VALUES ('account-5', 254);\nINSERT INTO incident.accounts VALUES ('account-6', 668);\nINSERT INTO incident.accounts VALUES ('account-7', 249);\n\n\n--\n-- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: incident; Owner: -\n--\n\nALTER TABLE ONLY incident.accounts\n    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);\n\n\n--\n-- PostgreSQL database dump complete\n--\n\n\n"
+      ],
+      "sql": "Restore pg_dump SQL in transaction",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [
+        7
+      ],
+      "sql": "UPDATE incident.checkpoint SET applied_position=$1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [
+        "ev-0018",
+        "trace",
+        "restore",
+        "2026-01-01T00:00:07.180Z",
+        "Restore worker completed selected segments",
+        "{\"operation\":\"restore\",\"status\":\"ERROR\",\"duration_ms\":60,\"loaded_segments\":3,\"required_segments\":3,\"restored_rows\":7,\"expected_rows\":9,\"recovery_position\":7,\"restore_engine\":\"execute actual pg_dump SQL\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [
+        "ev-0019",
+        "database",
+        "primary",
+        "2026-01-01T00:00:07.190Z",
+        "Current primary state",
+        "{\"commit_position\":9,\"durable_position\":9,\"rows\":[{\"id\":\"account-1\",\"balance\":264},{\"id\":\"account-2\",\"balance\":385},{\"id\":\"account-3\",\"balance\":644},{\"id\":\"account-4\",\"balance\":380},{\"id\":\"account-5\",\"balance\":254},{\"id\":\"account-6\",\"balance\":668},{\"id\":\"account-7\",\"balance\":249},{\"id\":\"account-8\",\"balance\":550},{\"id\":\"account-9\",\"balance\":934}]}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0020",
+        "database",
+        "replica",
+        "2026-01-01T00:00:07.200Z",
+        "Current replica state",
+        "{\"applied_position\":7,\"rows\":[{\"id\":\"account-1\",\"balance\":264},{\"id\":\"account-2\",\"balance\":385},{\"id\":\"account-3\",\"balance\":644},{\"id\":\"account-4\",\"balance\":380},{\"id\":\"account-5\",\"balance\":254},{\"id\":\"account-6\",\"balance\":668},{\"id\":\"account-7\",\"balance\":249}]}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0021",
+        "metric",
+        "storage",
+        "2026-01-01T00:00:07.210Z",
+        "storage_read_latency_ms",
+        "{\"name\":\"storage_read_latency_ms\",\"value\":3,\"unit\":\"ms\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [
+        "ev-0022",
+        "trace",
+        "api",
+        "2026-01-01T00:00:07.220Z",
+        "GET /health",
+        "{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.1,
+      "parameters": [
+        "ev-0023",
+        "metric",
+        "api",
+        "2026-01-01T00:00:07.230Z",
+        "api_error_rate",
+        "{\"name\":\"api_error_rate\",\"value\":0,\"unit\":\"ratio\"}"
+      ],
+      "sql": "INSERT INTO incident.telemetry VALUES ($1,$2,$3,$4,$5,$6)",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.transaction_log ORDER BY position",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.7,
+      "parameters": [],
+      "sql": "SELECT id,kind,component,timestamp,message,attributes FROM incident.telemetry ORDER BY id LIMIT 200",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT id,kind,component,timestamp,message,attributes FROM incident.telemetry ORDER BY id LIMIT 200",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.8,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.6,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.2,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.3,
+      "parameters": [],
+      "sql": "SELECT * FROM incident.accounts ORDER BY id",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.5,
+      "parameters": [],
+      "sql": "SELECT md5(coalesce(string_agg(id || ':' || balance::text, ',' ORDER BY id),'')) AS fingerprint, coalesce(sum(balance),0)::bigint AS balance_sum FROM incident.accounts",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT coalesce(max(position),0) AS value FROM incident.transaction_log WHERE forced",
+      "target": "restored"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "primary"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "replica"
+    },
+    {
+      "elapsed_ms": 0.4,
+      "parameters": [],
+      "sql": "SELECT applied_position AS value FROM incident.checkpoint WHERE id=1",
+      "target": "restored"
+    }
+  ],
+  "system_backend": "browser-postgres",
+  "tool_backend": "browser-sql",
+  "tool_trace": [
+    {
+      "arguments": {},
+      "latency_ms": 0.9,
+      "observation_ids": [
+        "ev-0001",
+        "ev-0002",
+        "ev-0003",
+        "ev-0004",
+        "ev-0005",
+        "ev-0006",
+        "ev-0007",
+        "ev-0008",
+        "ev-0009",
+        "ev-0010",
+        "ev-0011",
+        "ev-0012",
+        "ev-0013",
+        "ev-0014",
+        "ev-0015",
+        "ev-0016",
+        "ev-0017",
+        "ev-0018",
+        "ev-0019",
+        "ev-0020",
+        "ev-0021",
+        "ev-0022",
+        "ev-0023"
+      ],
+      "result": {
+        "observations": [
+          {
+            "attributes": {
+              "status": "healthy",
+              "version": "1.4.2"
+            },
+            "component": "api",
+            "id": "ev-0001",
+            "kind": "deployment",
+            "message": "Deployed api v1.4.2",
+            "timestamp": "2026-01-01T00:00:07.010Z"
+          },
+          {
+            "attributes": {
+              "age_hours": 168,
+              "status": "resolved"
+            },
+            "component": "storage",
+            "id": "ev-0002",
+            "kind": "history",
+            "message": "Previous storage latency incident resolved",
+            "timestamp": "2026-01-01T00:00:07.020Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-1",
+              "position": 1
+            },
+            "component": "primary",
+            "id": "ev-0003",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.030Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-2",
+              "position": 2
+            },
+            "component": "primary",
+            "id": "ev-0004",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.040Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-3",
+              "position": 3
+            },
+            "component": "primary",
+            "id": "ev-0005",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.050Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-4",
+              "position": 4
+            },
+            "component": "primary",
+            "id": "ev-0006",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.060Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-5",
+              "position": 5
+            },
+            "component": "primary",
+            "id": "ev-0007",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.070Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-6",
+              "position": 6
+            },
+            "component": "primary",
+            "id": "ev-0008",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.080Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-7",
+              "position": 7
+            },
+            "component": "primary",
+            "id": "ev-0009",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.090Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 7,
+              "replication_mode": "application-log SQL replay"
+            },
+            "component": "replica",
+            "id": "ev-0010",
+            "kind": "log",
+            "message": "Applied WAL prefix",
+            "timestamp": "2026-01-01T00:00:07.100Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 7,
+              "replay_paused": true
+            },
+            "component": "replication",
+            "id": "ev-0011",
+            "kind": "log",
+            "message": "Application-log replay paused",
+            "timestamp": "2026-01-01T00:00:07.110Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-8",
+              "position": 8
+            },
+            "component": "primary",
+            "id": "ev-0012",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.120Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "engine": "PostgreSQL/WASM",
+              "key": "account-9",
+              "position": 9
+            },
+            "component": "primary",
+            "id": "ev-0013",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.130Z"
+          },
+          {
+            "attributes": {
+              "name": "replication_lag_positions",
+              "unit": "positions",
+              "value": 2
+            },
+            "component": "replication",
+            "id": "ev-0014",
+            "kind": "metric",
+            "message": "replication_lag_positions",
+            "timestamp": "2026-01-01T00:00:07.140Z"
+          },
+          {
+            "attributes": {
+              "bytes": 1399,
+              "captured_position": 7,
+              "format": "pg_dump SQL / WebAssembly",
+              "required_position": 9,
+              "row_count": 7,
+              "sha256": "4f758cf9d10def13bd155c8e1d2c80d738988620dd28be6079af04bae6a5936b",
+              "source": "replica"
+            },
+            "component": "backup",
+            "id": "ev-0015",
+            "kind": "backup",
+            "message": "Snapshot object persisted",
+            "timestamp": "2026-01-01T00:00:07.150Z"
+          },
+          {
+            "attributes": {
+              "commit_position": 9,
+              "required_position": 9
+            },
+            "component": "primary",
+            "id": "ev-0016",
+            "kind": "database",
+            "message": "Primary commit watermark",
+            "timestamp": "2026-01-01T00:00:07.160Z"
+          },
+          {
+            "attributes": {
+              "published_position": 7,
+              "required_position": 9,
+              "segment_count": 3
+            },
+            "component": "backup",
+            "id": "ev-0017",
+            "kind": "backup",
+            "message": "Manifest visible to restore workers",
+            "timestamp": "2026-01-01T00:00:07.170Z"
+          },
+          {
+            "attributes": {
+              "duration_ms": 60,
+              "expected_rows": 9,
+              "loaded_segments": 3,
+              "operation": "restore",
+              "recovery_position": 7,
+              "required_segments": 3,
+              "restore_engine": "execute actual pg_dump SQL",
+              "restored_rows": 7,
+              "status": "ERROR"
+            },
+            "component": "restore",
+            "id": "ev-0018",
+            "kind": "trace",
+            "message": "Restore worker completed selected segments",
+            "timestamp": "2026-01-01T00:00:07.180Z"
+          },
+          {
+            "attributes": {
+              "commit_position": 9,
+              "durable_position": 9,
+              "rows": [
+                {
+                  "balance": 264,
+                  "id": "account-1"
+                },
+                {
+                  "balance": 385,
+                  "id": "account-2"
+                },
+                {
+                  "balance": 644,
+                  "id": "account-3"
+                },
+                {
+                  "balance": 380,
+                  "id": "account-4"
+                },
+                {
+                  "balance": 254,
+                  "id": "account-5"
+                },
+                {
+                  "balance": 668,
+                  "id": "account-6"
+                },
+                {
+                  "balance": 249,
+                  "id": "account-7"
+                },
+                {
+                  "balance": 550,
+                  "id": "account-8"
+                },
+                {
+                  "balance": 934,
+                  "id": "account-9"
+                }
+              ]
+            },
+            "component": "primary",
+            "id": "ev-0019",
+            "kind": "database",
+            "message": "Current primary state",
+            "timestamp": "2026-01-01T00:00:07.190Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 7,
+              "rows": [
+                {
+                  "balance": 264,
+                  "id": "account-1"
+                },
+                {
+                  "balance": 385,
+                  "id": "account-2"
+                },
+                {
+                  "balance": 644,
+                  "id": "account-3"
+                },
+                {
+                  "balance": 380,
+                  "id": "account-4"
+                },
+                {
+                  "balance": 254,
+                  "id": "account-5"
+                },
+                {
+                  "balance": 668,
+                  "id": "account-6"
+                },
+                {
+                  "balance": 249,
+                  "id": "account-7"
+                }
+              ]
+            },
+            "component": "replica",
+            "id": "ev-0020",
+            "kind": "database",
+            "message": "Current replica state",
+            "timestamp": "2026-01-01T00:00:07.200Z"
+          },
+          {
+            "attributes": {
+              "name": "storage_read_latency_ms",
+              "unit": "ms",
+              "value": 3
+            },
+            "component": "storage",
+            "id": "ev-0021",
+            "kind": "metric",
+            "message": "storage_read_latency_ms",
+            "timestamp": "2026-01-01T00:00:07.210Z"
+          },
+          {
+            "attributes": {
+              "duration_ms": 2,
+              "operation": "health",
+              "status": "OK"
+            },
+            "component": "api",
+            "id": "ev-0022",
+            "kind": "trace",
+            "message": "GET /health",
+            "timestamp": "2026-01-01T00:00:07.220Z"
+          },
+          {
+            "attributes": {
+              "name": "api_error_rate",
+              "unit": "ratio",
+              "value": 0
+            },
+            "component": "api",
+            "id": "ev-0023",
+            "kind": "metric",
+            "message": "api_error_rate",
+            "timestamp": "2026-01-01T00:00:07.230Z"
+          }
+        ],
+        "parameters": [],
+        "sql": "SELECT id,kind,component,timestamp,message,attributes FROM incident.telemetry ORDER BY id LIMIT 200"
+      },
+      "tool": "query_logs"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 ## v0.1 · implemented
 
+- Browser-only laboratory: three PostgreSQL/WASM engines, all twelve fault families, WebAssembly pg_dump, SQL restores, local investigation and scoring, isolated-schema recovery, IndexedDB report history, offline execution, and Chromium end-to-end checks.
+
 - Real PostgreSQL 17.4 primary/streaming-replica/restore backend with replay-pause and healthy-control experiments, actual psql/pg_dump/pg_restore, and isolated recovery clusters.
 
 - Java primary/replica state model, checksummed WAL, force boundary, snapshot segments, manifests, and restore validation.

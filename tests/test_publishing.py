@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from incident_bench.dashboard import export_dashboard
+from incident_bench.dashboard import browser_asset, export_dashboard
 
 
 class PublishingTests(unittest.TestCase):
@@ -53,3 +53,14 @@ class PublishingTests(unittest.TestCase):
         (self.source / "duplicate.json").write_text(json.dumps(self.report))
         with self.assertRaises(ValueError):
             export_dashboard(self.source, self.root / "site")
+
+    def test_browser_static_route_stays_inside_its_build_directory(self):
+        root = self.root / "lab"
+        root.mkdir()
+        (root / "index.html").write_text("browser lab")
+        outside = self.root / "private.json"
+        outside.write_text("not public")
+        self.assertEqual(browser_asset("/lab/", root), root / "index.html")
+        self.assertIsNone(browser_asset("/lab/../private.json", root))
+        self.assertIsNone(browser_asset("/lab/%2e%2e/private.json", root))
+        self.assertIsNone(browser_asset("/lab/missing.wasm", root))

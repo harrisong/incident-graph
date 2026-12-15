@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101719">
+  <meta name="description" content="Run three real PostgreSQL WebAssembly engines, inject distributed-system failures, investigate with SQL and telemetry, and verify recovery entirely in your browser.">
+  <title>Incident Graph · Browser laboratory</title>
+</head>
+<body>
+  <a class="skip" href="#workbench">Skip to laboratory</a>
+  <header class="header"><a class="brand" href="../"><span aria-hidden="true">⌘</span> Incident Graph <small>/ LAB</small></a><nav aria-label="Main navigation"><a href="../">Recorded benchmarks</a><a href="https://github.com/harrisong/incident-graph/tree/main/browser">Source ↗</a></nav></header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">POSTGRESQL × WEBASSEMBLY × YOUR BROWSER</p><h1>Break a system.<br><em>Prove the repair.</em></h1><p class="intro">Three real PostgreSQL engines. Twelve reproducible incidents. Run the writes, inspect the evidence, and test your recovery plan—all on this device.</p></div>
+      <div class="runtime-card"><span class="status-dot" id="runtime-dot"></span><strong id="runtime-status">Ready to boot</strong><p id="runtime-detail">PostgreSQL and pg_dump load on your first experiment. A Web Worker keeps the interface responsive.</p><span class="local-badge">LOCAL EXECUTION · NO DATABASE SERVER</span><p class="runtime-note" id="offline-status">Static assets are cached for offline revisits after the first load.</p></div>
+    </section>
+
+    <details class="scope"><summary>What really runs here?</summary><p><strong>Real:</strong> three independent PostgreSQL/WASM engines, SQL transactions and constraints, a read-only SQL console, WebAssembly pg_dump, SQL restores, row reconciliation, and checksums.</p><p><strong>Controlled models:</strong> an application WAL and its force boundary, SQL-based replication delivery, link partitions, capacity limits, and scheduled concurrency. The replica is an independent database receiving application-log updates, not a physical streaming standby. Local metric/log queries support a documented PromQL/LogQL subset compiled to SQL; native Prometheus and Loki remain available in the Docker lab.</p><p>Recovery creates separate <code>recovery</code> schemas across the three engines and verifies the original <code>incident</code> schemas remain unchanged. Database state lives in worker memory; graded reports persist in this browser’s IndexedDB. This is a transparent learning lab, not a secret test set or adversarial agent sandbox.</p><p id="engine-version">Engine version will be read from PostgreSQL at startup.</p></details>
+
+    <section class="experiment-bar" aria-label="Experiment controls">
+      <label>Failure scenario<select id="scenario"></select></label>
+      <label class="seed-label">Seed<input id="seed" type="number" value="7" min="-2147483648" max="2147483647" step="1"></label>
+      <button id="start" class="primary">Start experiment <span aria-hidden="true">↗</span></button>
+      <button id="cancel" class="quiet" disabled>Stop / reset worker</button>
+    </section>
+    <div id="notice" class="notice" role="status" aria-live="polite">Choose a scenario, then start its three-database laboratory.</div>
+
+    <section id="workbench" class="workspace" tabindex="-1">
+      <aside class="scenario-panel">
+        <p class="eyebrow" id="scenario-category">REPLICATION</p><h2 id="scenario-title">Backup from a stale replica</h2><p id="scenario-description"></p>
+        <details><summary>Injection mechanism</summary><p id="scenario-mechanism"></p></details>
+        <ol id="steps" class="steps"><li class="empty">The execution schedule appears when you start.</li></ol>
+        <div class="step-actions"><button id="step" disabled>Next step →</button><button id="run" class="primary" disabled>Run all steps</button></div>
+        <div class="run-meta"><span id="run-id">No active experiment</span><span id="budget">0 / 20 diagnostic calls</span></div>
+      </aside>
+      <div class="lab-panel">
+        <div class="topology" id="topology" aria-live="polite"></div>
+        <div class="link-state"><span id="link-state">Replication transport: awaiting startup</span><span id="backup-state">No backup artifact</span></div>
+
+        <div class="tabs" role="tablist" aria-label="Investigation workspace">
+          <button role="tab" id="tab-evidence" aria-selected="true" aria-controls="panel-evidence" data-tab="evidence">Evidence</button>
+          <button role="tab" id="tab-sql" aria-selected="false" aria-controls="panel-sql" data-tab="sql">SQL workbench</button>
+          <button role="tab" id="tab-metrics" aria-selected="false" aria-controls="panel-metrics" data-tab="metrics">Metrics</button>
+          <button role="tab" id="tab-recovery" aria-selected="false" aria-controls="panel-recovery" data-tab="recovery">Recovery</button>
+          <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" data-tab="report">Diagnosis</button>
+        </div>
+
+        <section id="panel-evidence" class="panel" role="tabpanel" aria-labelledby="tab-evidence">
+          <div class="panel-heading"><div><h2>Follow the evidence.</h2><p>Query the SQL-backed event store, then select the IDs that support your diagnosis.</p></div><span class="counter" id="evidence-count">0 observations retrieved</span></div>
+          <div class="query-controls"><label>Component<select id="log-component"><option value="">All components</option></select></label><label class="grow">Search<input id="log-search" placeholder="position, checksum, payment…"></label><button id="query-logs" disabled>Query logs</button></div>
+          <details class="query-help"><summary>Use a local LogQL query</summary><label>LogQL subset<textarea id="logql" rows="2" spellcheck="false">{service_name=~"incident-lab-.+"} | benchmark_run_id="$RUN_ID"</textarea></label><button id="query-logql" disabled>Run LogQL → SQL</button><p>Stream label selectors, metadata filters, <code>|=</code> text, and <code>|~</code> regex are supported. $RUN_ID resolves to this experiment.</p></details>
+          <div id="observations" class="observations"><p class="empty">Run a step, then query its evidence. SQL results and event details are generated locally.</p></div>
+        </section>
+
+        <section id="panel-sql" class="panel" role="tabpanel" aria-labelledby="tab-sql" hidden>
+          <div class="panel-heading"><div><h2>Ask PostgreSQL directly.</h2><p>These queries run against the selected WebAssembly database—not a mocked SQL endpoint.</p></div></div>
+          <div class="query-controls"><label>Database<select id="sql-target"><option value="primary">Primary</option><option value="replica">Replica</option><option value="restored">Restored</option></select></label><label class="grow">Example query<select id="sql-preset"></select></label></div>
+          <label class="editor-label" for="sql">Read-only SQL · SELECT / WITH · 200 row limit</label><textarea id="sql" class="sql-editor" rows="5" spellcheck="false">SELECT * FROM incident_status;</textarea>
+          <div class="query-footer"><span>Schema: incident · role: investigator · Ctrl/⌘ + Enter to execute</span><button id="query-sql" class="primary" disabled>Execute SQL</button></div>
+          <div id="sql-result" class="query-result"><p class="empty">Try <code>SELECT version();</code> to inspect the actual PostgreSQL build.</p></div>
+        </section>
+
+        <section id="panel-metrics" class="panel" role="tabpanel" aria-labelledby="tab-metrics" hidden>
+          <div class="panel-heading"><div><h2>Find the abnormal measurement.</h2><p>Metrics are observations emitted by the local experiment. Raw results retain citation IDs.</p></div></div>
+          <div id="metric-cards" class="metric-cards"></div>
+          <label>Local PromQL subset<textarea id="promql" rows="3" spellcheck="false">incident_lab_replication_lag_positions{benchmark_run_id="$RUN_ID"}</textarea></label>
+          <div class="query-footer"><span>Metric name + label selectors + optional numeric comparison. Gauges are incident snapshots.</span><button id="query-metrics" disabled>Run PromQL → SQL</button></div>
+          <div id="metric-result"></div>
+        </section>
+
+        <section id="panel-recovery" class="panel" role="tabpanel" aria-labelledby="tab-recovery" hidden>
+          <div class="panel-heading"><div><h2>Repair the invariant.</h2><p>Actions execute in order against a fresh reproduction in isolated SQL schemas. Your original evidence stays intact.</p></div><button id="download-dump" class="quiet" disabled>Download pg_dump</button></div>
+          <div class="query-controls"><label class="grow">Recovery action<select id="action"></select></label><button id="add-action">Add to plan +</button></div>
+          <ol id="plan" class="plan"><li class="empty">Build an ordered plan. Catching up a replica alone does not refresh an existing backup.</li></ol>
+          <div class="query-footer"><button id="clear-plan" class="quiet">Clear plan</button><button id="recover" class="primary" disabled>Test recovery plan</button></div>
+          <div id="recovery-result"></div>
+        </section>
+
+        <section id="panel-report" class="panel" role="tabpanel" aria-labelledby="tab-report" hidden>
+          <div class="panel-heading"><div><h2>Explain it. Then prove it.</h2><p>A correct cause without the relevant retrieved evidence does not pass.</p></div><button id="baseline" disabled>Run reference investigator</button></div>
+          <p class="caption">Reference investigator = fixture-aware rules, running entirely in the worker. No LLM is invoked.</p>
+          <label>Root cause<select id="cause"><option value="">Healthy / no fault</option></select></label>
+          <fieldset><legend>Affected components</legend><div id="components" class="component-choices"></div></fieldset>
+          <label>Your causal explanation<textarea id="summary" rows="4" placeholder="Connect the observations: what failed, which values prove it, and why the proposed recovery works."></textarea></label>
+          <p id="citations" class="citation-summary">No evidence selected. Select observations in the Evidence or Metrics tab.</p>
+          <p class="caption">The ordered action plan from Recovery is submitted with your diagnosis.</p>
+          <div class="query-footer"><button id="export-report" class="quiet" disabled>Export report JSON</button><button id="evaluate" class="primary" disabled>Evaluate diagnosis + recovery</button></div>
+          <div id="report-result"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="history-section"><div class="panel-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h2>Your experiment history</h2><p>Each graded attempt is saved separately, including failures. Replay a seed to reconstruct the databases.</p></div><label class="import-label">Import browser report<input id="import-report" type="file" accept="application/json,.json"></label></div><div id="history" class="history"><p class="empty">Completed diagnoses will appear here and survive a reload.</p></div></section>
+    <footer><span>Browser dataset v0.1 · modeled delivery and faults over real PostgreSQL · <a href="./licenses/NOTICE.txt">Third-party notices</a></span><a href="https://github.com/harrisong/incident-graph/blob/main/docs/browser-lab.md">Architecture &amp; exact boundaries ↗</a></footer>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

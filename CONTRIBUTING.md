@@ -7,6 +7,8 @@ make test
 python3 -m incident_bench benchmark --agent rules --seeds 7,19,41
 ```
 
+For browser changes, use Node.js 22.12+, `npm ci --prefix browser`, `npm run build --prefix browser`, and `npm test --prefix browser` after installing Playwright Chromium. Browser reports must also pass `python3 -m incident_bench rescore browser/test-results`. See [the browser architecture](docs/browser-lab.md) for execution boundaries and offline behavior.
+
 ## Add a scenario
 
 1. Add a fault schedule in `Lab.java` that changes component state or persisted bytes. The initial state must violate a defined invariant. Merely emitting an error message is not a fault.

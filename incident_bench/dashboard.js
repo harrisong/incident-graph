@@ -6,8 +6,8 @@ const $ = id => document.getElementById(id);
 const pct = n => (100 * Number(n || 0)).toFixed(0) + '%';
 const backend = r => r.tool_backend || 'fixture';
 const system = r => r.system_backend || 'java-model';
-const systemLabel = r => system(r) === 'postgres' ? 'Real PostgreSQL' : 'Java model';
-const backendLabel = r => backend(r) === 'postgres' ? 'psql / pg_dump' : backend(r) === 'observability' ? 'Prometheus / Loki / Jaeger' : 'Fixture API';
+const systemLabel = r => system(r) === 'browser-postgres' ? 'Browser PostgreSQL/WASM' : system(r) === 'postgres' ? 'Real PostgreSQL' : 'Java model';
+const backendLabel = r => backend(r) === 'browser-sql' ? 'Local SQL / pg_dump WASM' : backend(r) === 'postgres' ? 'psql / pg_dump' : backend(r) === 'observability' ? 'Prometheus / Loki / Jaeger' : 'Fixture API';
 function node(tag, text, cls) {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -132,7 +132,7 @@ function explainScores(r) {
   wrap.append(table); section.append(wrap); return section;
 }
 function drawReport(r, panel) {
-  const template = catalog.find(s => s.id === r.scenario), s = r.execution ? {...template, ...r.execution} : template, truth = r.ground_truth || {}, diagnosis = r.diagnosis;
+  const template = catalog.find(s => s.id === r.scenario), s = system(r) === 'browser-postgres' ? r.execution : r.execution ? {...template, ...r.execution} : template, truth = r.ground_truth || {}, diagnosis = r.diagnosis;
   const observations = new Map((r.observations || []).map(o => [o.id, o]));
   const retrieved = new Set(r.retrieved_ids || []), cited = new Set(diagnosis?.evidence_ids || []);
   const accepted = new Set((truth.evidence_groups || []).flatMap(g => g.any_of));
@@ -179,7 +179,7 @@ function drawReport(r, panel) {
   plan.append(node('p', 'Applied: ' + (r.recovery?.applied_actions || []).join(' → '), 'caption'));
   if (!r.recovery) plan.append(node('p', 'Recovery was not executed.', 'warn'));
   for (const error of r.recovery?.errors || []) plan.append(node('p', error, 'fail'));
-  if (s) plan.append(node('p', 'Reference sequence: ' + s.recovery.join(' → '), 'caption'));
+  if (s?.recovery) plan.append(node('p', 'Reference sequence: ' + s.recovery.join(' → '), 'caption'));
   recovery.append(node('h3', 'State invariants · before → after'));
   const wrap = node('div', undefined, 'table-wrap'), table = node('table'), header = node('tr');
   for (const title of ['Invariant', 'Before', 'After']) header.append(node('th', title)); table.append(header);
@@ -192,11 +192,13 @@ function drawReport(r, panel) {
   wrap.append(table); recovery.append(wrap); split.append(plan, recovery); panel.append(split);
   if (r.recovery?.commands) panel.append(disclosure('Actual recovery commands · ' + r.recovery.isolation, {commands: r.recovery.commands, final_state: r.recovery.final_state}));
   if (r.execution) panel.append(disclosure('Actual workload, injection, dump, and restore commands', r.execution));
+  if (r.sql_commands) panel.append(disclosure('Actual PostgreSQL/WASM command trace', r.sql_commands));
   const trace = node('details'); trace.append(node('summary', 'Actual tool requests · ' + (r.tool_trace || []).length + ' calls · ' + backendLabel(r)));
   for (const [index, call] of (r.tool_trace || []).entries()) {
     const entry = node('article', undefined, 'trace-call'), result = call.result;
     entry.append(node('h4', (index + 1) + '. ' + call.tool), node('div', (call.latency_ms ?? '—') + ' ms · ' + (result?.observations?.length || 0) + ' observations', 'call-meta'));
     if (result?.source) entry.append(node('code', result.source.backend + ' ' + result.source.path), node('pre', JSON.stringify(result.source.parameters, null, 2)));
+    else if (backend(r) === 'browser-sql') entry.append(node('code', 'Local PostgreSQL/WASM · no HTTP database API'), node('pre', result?.sql || JSON.stringify(call.arguments, null, 2)));
     else entry.append(node('code', 'Laboratory /v1/runs/{run_id}/query'), node('pre', JSON.stringify(call.arguments, null, 2)));
     if (call.error) entry.append(node('p', call.error, 'fail'));
     if (result?.limit_reached) entry.append(node('p', 'Query reached its limit; refine the query to retrieve additional events.', 'warn'));

@@ -1,7 +1,9 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 from pathlib import Path
 import re
+from urllib.parse import unquote
 from uuid import UUID
 
 from .storage import write_json
@@ -28,6 +30,18 @@ def load_reports(directory: Path) -> list[dict]:
         except (OSError, ValueError):
             continue
     return sorted(reports, key=lambda r: r["created_at"], reverse=True)
+
+
+def browser_asset(path: str, directory: Path | None = None) -> Path | None:
+    root = (directory or Path(__file__).resolve().parents[1] / "build/site/lab").resolve()
+    if not path.startswith("/lab/"):
+        return None
+    asset = (root / unquote(path[len("/lab/"):])).resolve()
+    if not asset.is_relative_to(root):
+        return None
+    if asset.is_dir():
+        asset = (asset / "index.html").resolve()
+    return asset if asset.is_relative_to(root) and asset.is_file() else None
 
 
 def export_dashboard(directory: Path, output: Path) -> int:
@@ -62,6 +76,16 @@ def serve(directory: Path, host: str, port: int) -> None:
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
                 self.send_body(200, Path(__file__).with_name("dashboard.html").read_bytes(), "text/html; charset=utf-8")
+            elif path == "/lab":
+                self.send_response(302)
+                self.send_header("Location", "/lab/")
+                self.end_headers()
+            elif path.startswith("/lab/"):
+                asset = browser_asset(path)
+                if asset:
+                    self.send_body(200, asset.read_bytes(), mimetypes.guess_type(asset.name)[0] or "application/octet-stream")
+                else:
+                    self.send_json(404, {"error": "Browser asset not found. Build it with: npm ci --prefix browser && npm run build --prefix browser"})
             elif path == "/api/runs":
                 rows = [report_row(r) for r in load_reports(directory)]
                 self.send_json(200, {"runs": rows})
