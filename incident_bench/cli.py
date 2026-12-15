@@ -12,6 +12,8 @@ from .contracts import Diagnosis
 from .dashboard import export_dashboard, load_reports, serve
 from .evaluation import canonical_hash, provenance, run_one, summarize
 from .providers import ModelAgent, ModelConfig
+from .observability import ObservabilityConfig
+from .postgres_lab import PostgresLab
 from .runtime import local_lab
 from .scoring import score
 from .storage import index_postgres, write_json
@@ -37,9 +39,16 @@ def parser() -> argparse.ArgumentParser:
     for name in ("run", "benchmark", "scenarios"):
         command = sub.add_parser(name)
         command.add_argument("--lab-url", default=os.getenv("LAB_URL"), help="Use an existing lab; requires LAB_ADMIN_TOKEN")
+        command.add_argument("--system-backend", choices=("java", "postgres"), default="java", help="Modeled Java components or real containerized PostgreSQL replication/backup")
         if name == "scenarios":
             continue
         command.add_argument("--agent", choices=("rules", "observe", "ollama", "openai"), default="rules")
+        command.add_argument("--tool-backend", choices=("fixture", "observability"), default="fixture",
+                             help="Immutable lab API, or real PromQL / LogQL / Jaeger queries")
+        command.add_argument("--prometheus-url", default=os.getenv("PROMETHEUS_URL", "http://localhost:9090"))
+        command.add_argument("--loki-url", default=os.getenv("LOKI_URL", "http://localhost:3100"))
+        command.add_argument("--jaeger-url", default=os.getenv("JAEGER_URL", "http://localhost:16686"))
+        command.add_argument("--telemetry-timeout", type=positive, default=30, help="Ingestion readiness deadline, outside diagnosis budget")
         command.add_argument("--model", default=os.getenv("MODEL_NAME"))
         command.add_argument("--base-url", default=os.getenv("MODEL_BASE_URL"), help="Ollama root URL or OpenAI-compatible /v1 URL")
         command.add_argument("--max-calls", type=positive, default=20)
@@ -101,7 +110,13 @@ def execute(args) -> int:
         print(json.dumps({"verified_reports": len(reports), "mismatches": mismatches}, indent=2))
         return int(bool(mismatches))
 
-    if args.lab_url:
+    if args.system_backend == "postgres":
+        if args.lab_url:
+            raise ValueError("The PostgreSQL backend owns its isolated Compose project; omit --lab-url / LAB_URL")
+        if getattr(args, "tool_backend", "fixture") != "fixture":
+            raise ValueError("The PostgreSQL backend uses psql/pg_dump tools automatically; omit --tool-backend")
+        context = PostgresLab()
+    elif args.lab_url:
         token = os.getenv("LAB_ADMIN_TOKEN", "")
         if not token:
             raise ValueError("LAB_ADMIN_TOKEN is required with --lab-url")
@@ -110,6 +125,8 @@ def execute(args) -> int:
         context = local_lab()
     if args.command != "scenarios":
         agent_factory(args)  # Validate model settings before starting a batch.
+        observability = (ObservabilityConfig(args.prometheus_url, args.loki_url, args.jaeger_url, args.telemetry_timeout)
+                         if args.tool_backend == "observability" else None)
         if args.postgres and not os.getenv("DATABASE_URL"):
             raise ValueError("DATABASE_URL is required with --postgres")
     with context as client:
@@ -128,7 +145,8 @@ def execute(args) -> int:
             for seed in seeds:
                 try:
                     report = run_one(client, scenario, seed, agent_factory(args), output=args.output,
-                                     max_calls=args.max_calls, max_seconds=args.max_seconds, environment=environment)
+                                     max_calls=args.max_calls, max_seconds=args.max_seconds, environment=environment,
+                                     observability=observability)
                     reports.append(report)
                 except Exception as error:
                     failure = {"scenario": scenario, "seed": seed, "agent": args.agent,

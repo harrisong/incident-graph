@@ -7,6 +7,8 @@ import unittest
 from incident_bench.agents import ObserveAgent, RulesAgent
 from incident_bench.client import DiagnosticClient, LabError, request_json
 from incident_bench.evaluation import canonical_hash, run_one
+from incident_bench.dashboard import load_catalog
+from incident_bench.observability import ObservabilityConfig
 from incident_bench.runtime import ROOT, local_lab
 from incident_bench.tools import BudgetExceeded, TOOL_DESCRIPTIONS, ToolSession
 
@@ -49,6 +51,26 @@ class LabIntegrationTests(unittest.TestCase):
                 self.assertEqual(len(truth["evidence_groups"]), 3)
                 for group in truth["evidence_groups"]:
                     self.assertTrue(set(group["any_of"]) <= observations)
+
+    def test_dashboard_catalog_matches_executable_scenarios_and_reference_recovery(self):
+        scenarios = load_catalog()["scenarios"]
+        self.assertEqual({s["id"] for s in scenarios}, set(self.client.scenarios()))
+        for scenario in scenarios:
+            with self.subTest(scenario=scenario["id"]):
+                created, _ = self.fixture(scenario["id"])
+                self.assertTrue(self.client.recover(created["run_id"], scenario["recovery"])["success"])
+
+    def test_ingestion_failure_is_persisted_with_no_agent_retrieval_credit(self):
+        from unittest.mock import patch
+        with patch("incident_bench.observability.ObservabilityClient.prepare", side_effect=LabError("Telemetry ingestion incomplete")):
+            report = run_one(self.client, "disk-full", 7, RulesAgent(), observability=ObservabilityConfig(),
+                             output=self.directory / "ingestion-error", environment={"test": True})
+        self.assertEqual(report["tool_backend"], "observability")
+        self.assertEqual(report["telemetry_setup"]["status"], "incomplete")
+        self.assertEqual(report["retrieved_ids"], [])
+        self.assertEqual(report["measurements"]["tool_calls"], 0)
+        self.assertFalse(report["scores"]["valid_completion"])
+        self.assertEqual(report["error"]["type"], "LabError")
 
     def test_rules_agent_evidence_and_recovery_across_templates_and_seeds(self):
         for scenario in self.client.scenarios():

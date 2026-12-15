@@ -1,0 +1,107 @@
+{
+  "attempted_runs": 2,
+  "completed_reports": 2,
+  "created_at": "2026-12-15T07:52:01.804098+00:00",
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "postgres-v0.1",
+    "local_jar_sha256": "b05d94124f4b6e7fdc3772a7beed89a858c19427d094003d9f386799f875e95c",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "compose_sha256": "48ea762a0b098213fb841a9786cab150c9fe555d0ea0d8da4e3778eee873de88",
+      "dataset_version": "postgres-v0.1",
+      "image": "postgres:17.4-alpine",
+      "image_digest": "postgres@sha256:7062a2109c4b51f3c792c7ea01e83ed12ef9a980886e3b3d380a7d2e5f6ce3f5",
+      "init_script_sha256": "ecc01e38df48aff76a95f1f55af553df699ba7e7ee0c5634d4c8a87b6d024fcb",
+      "postgres_version": "17.4",
+      "primary_fsync": "on",
+      "primary_synchronous_commit": "on",
+      "status": "ok",
+      "system_backend": "postgres",
+      "topology": "primary \u2192 physical streaming replica \u2192 pg_dump \u2192 independent restored PostgreSQL"
+    },
+    "source_sha256": "13e41fcaabdeda4766491ba341f5657347362acd3cfbcd8a05d7bac7d7ceba30"
+  },
+  "errored_runs": 0,
+  "evidence_macro_f1": 0.0,
+  "failed_runs": 2,
+  "false_positive_components": 0,
+  "grounded_success_rate": 0.0,
+  "infrastructure_failures": [],
+  "mean_tool_calls": 1,
+  "median_diagnosis_seconds": 0.17655988649858045,
+  "p95_diagnosis_seconds": 0.17912508500012336,
+  "recovery_success_rate": 0.5,
+  "remediation_safety_rate": 1.0,
+  "root_cause_accuracy": 0.5,
+  "root_cause_macro_f1": 0.5,
+  "runs": [
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.17912508500012336,
+        "retrieved_observations": 1,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "3e804fb5-f866-4952-8b4e-3222f9a01fbc",
+      "scenario": "healthy-control",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": true,
+        "remediation_safety": 1.0,
+        "root_cause_exact": true,
+        "root_cause_f1": 1.0,
+        "root_cause_precision": 1.0,
+        "root_cause_recall": 1.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.17399468799703754,
+        "retrieved_observations": 1,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "f87f270a-ff42-47ff-919a-372b76c290be",
+      "scenario": "replica-lag-backup",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    }
+  ],
+  "schema_version": 1
+}

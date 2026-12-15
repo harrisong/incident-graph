@@ -45,26 +45,55 @@ jobs:
 
   compose:
     runs-on: ubuntu-latest
+    env:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     steps:
       - uses: actions/checkout@v4
       - name: Validate and start containers
         run: |
           docker compose -f infrastructure/docker-compose.yml config --quiet
-          docker compose -f infrastructure/docker-compose.yml up --build -d --wait --wait-timeout 90
+          docker compose -f infrastructure/docker-compose.yml --profile observability up --build -d --wait --wait-timeout 90
       - name: Run every scenario in containers
         run: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f infrastructure/docker-compose.yml run --build --rm benchmark benchmark --seeds 7 --output /reports/ci-container
       - name: Check container recovery results and dashboard API
         run: |
           python3 -c "import json; from pathlib import Path; s=json.loads(Path('evaluation/reports/ci-container/summary.json').read_text()); assert s['attempted_runs']==12 and s['grounded_success_rate']==1, s"
           curl --fail http://localhost:8080/api/runs
+      - name: Investigate all scenarios using native product APIs
+        run: |
+          LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f infrastructure/docker-compose.yml run --build --rm --no-deps benchmark benchmark --tool-backend observability --seeds 7 --output /reports/ci-native
+          python3 scripts/check_native_reports.py evaluation/reports/ci-native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: container-benchmark
-          path: evaluation/reports/ci-container
+          path: |
+            evaluation/reports/ci-container
+            evaluation/reports/ci-native
       - name: Container logs
         if: always()
         run: docker compose -f infrastructure/docker-compose.yml logs --no-color --tail 100
       - name: Stop containers
         if: always()
         run: docker compose -f infrastructure/docker-compose.yml down -v
+
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real PostgreSQL fault, isolation, read-only role, and recovery ordering
+        run: INCIDENT_POSTGRES_TEST=1 python -m unittest discover -s tests -p test_postgres_lab.py -v
+      - name: Publish real-database positive and negative controls
+        run: |
+          python -m incident_bench benchmark --system-backend postgres --agent rules --seeds 7 --output .incident-bench/ci-postgres/rules
+          python -m incident_bench benchmark --system-backend postgres --agent observe --seeds 7 --output .incident-bench/ci-postgres/observe
+          python -m incident_bench rescore .incident-bench/ci-postgres
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-benchmark
+          path: .incident-bench/ci-postgres
+          include-hidden-files: true

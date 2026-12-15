@@ -25,11 +25,13 @@ public final class Telemetry {
                     long start = now + index++ * 1_000_000L;
                     String spanId = String.format("%016x", index);
                     var attributes = List.of(attribute("evidence.id", event.get("id")), attribute("benchmark.run_id", runId),
-                        attribute("simulation.timestamp", event.get("timestamp")), attribute("evidence.attributes", Json.write(event.get("attributes"))));
+                        attribute("simulation.timestamp", event.get("timestamp")), attribute("evidence.attributes", Json.write(event.get("attributes"))),
+                        attribute("evidence.observation", Json.write(event)));
                     var resource = map("attributes", List.of(attribute("service.name", "incident-lab-" + event.get("component"))));
                     logs.add(map("resource", resource, "scopeLogs", List.of(map("scope", map("name", "incident-graph"),
                         "logRecords", List.of(map("timeUnixNano", Long.toString(start), "severityNumber", 9,
-                            "body", map("stringValue", event.get("message")), "attributes", attributes, "traceId", traceId, "spanId", spanId))))));
+                            "body", map("stringValue", Json.write(map("benchmark_run_id", runId, "observation", event))),
+                            "attributes", attributes, "traceId", traceId, "spanId", spanId))))));
                     if (event.get("kind").equals("trace")) {
                         var data = Json.object(Json.write(event.get("attributes")));
                         long duration = ((Number) data.getOrDefault("duration_ms", 1)).longValue();

@@ -12,6 +12,7 @@ import time
 from . import __version__
 from .client import DiagnosticClient, EvaluatorClient, request_json
 from .contracts import Diagnosis
+from .observability import ObservabilityClient, ObservabilityConfig
 from .runtime import ROOT
 from .scoring import score
 from .storage import write_json
@@ -37,29 +38,38 @@ def provenance(client: EvaluatorClient | None = None) -> dict:
     except (OSError, IndexError):
         java_version = None
     jar = Path(os.environ.get("SIMULATOR_JAR", ROOT / "build/simulator.jar"))
-    return {"benchmark_version": __version__, "dataset_version": "stateful-v0.1",
+    simulator = client.health() if client and hasattr(client, "health") else request_json(client.base_url + "/health") if client else None
+    return {"benchmark_version": __version__, "dataset_version": (simulator or {}).get("dataset_version", "stateful-v0.1"),
             "source_sha256": source_hash(), "python": platform.python_version(), "platform": platform.platform(),
-            "local_java": java_version, "simulator": request_json(client.base_url + "/health") if client else None,
+            "local_java": java_version, "simulator": simulator,
             "local_jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest() if jar.exists() else None}
 
 
 def run_one(client: EvaluatorClient, scenario: str, seed: int, agent, *,
-            output: Path, max_calls: int = 20, max_seconds: float = 120, environment: dict | None = None) -> dict:
+            output: Path, max_calls: int = 20, max_seconds: float = 120, environment: dict | None = None,
+            observability: ObservabilityConfig | None = None) -> dict:
     # Creation failures are experiment failures too; the batch layer records them.
+    window_start = time.time() - 5
     created = client.create(scenario, seed)
     run_id = created["run_id"]
-    diagnostic = DiagnosticClient(client.base_url, run_id)
-    tools = ToolSession(diagnostic, max_calls=max_calls, max_seconds=max_seconds)
+    diagnostic = client.diagnostic(run_id) if hasattr(client, "diagnostic") else DiagnosticClient(client.base_url, run_id)
+    investigator_client = ObservabilityClient(client.base_url, run_id, observability, window_start) if observability else diagnostic
+    tools = ToolSession(investigator_client, max_calls=max_calls, max_seconds=max_seconds)
     diagnosis = None
     error = None
-    started = time.monotonic()
+    started = None
+    telemetry_setup = None
     try:
+        if observability:
+            telemetry_setup = {"status": "incomplete"}
+            telemetry_setup = investigator_client.prepare(created["telemetry"])
+        started = tools.started = time.monotonic()
         diagnosis = Diagnosis.parse(agent.investigate(created["incident"], tools).to_dict())
         tools.check_time()
     except Exception as failure:
         diagnosis = None
         error = {"type": type(failure).__name__, "message": str(failure)[:1000]}
-    elapsed = time.monotonic() - started
+    elapsed = time.monotonic() - started if started is not None else 0
     truth = client.truth(run_id)
     recovery = None
     if diagnosis is not None:
@@ -68,8 +78,8 @@ def run_one(client: EvaluatorClient, scenario: str, seed: int, agent, *,
         except Exception as failure:
             error = {"type": type(failure).__name__, "message": "Recovery failed: " + str(failure)[:900]}
     # Evaluator-only export, performed after the investigation timer stops. Never added to retrieved IDs.
-    observations = []
-    for name in TOOL_DESCRIPTIONS:
+    observations = client.export_observations(run_id) if hasattr(client, "export_observations") else []
+    for name in (() if hasattr(client, "export_observations") else TOOL_DESCRIPTIONS):
         cursor = 0
         while True:
             page = diagnostic.query(name, {"cursor": cursor, "limit": 100})
@@ -82,6 +92,8 @@ def run_one(client: EvaluatorClient, scenario: str, seed: int, agent, *,
     report = {
         "schema_version": 1, "run_id": run_id, "created_at": datetime.now(timezone.utc).isoformat(),
         "scenario": scenario, "seed": seed, "agent": agent.name, "incident": created["incident"],
+        "system_backend": created.get("system_backend", "java-model"), "execution": created.get("execution"),
+        "tool_backend": tools.backend, "telemetry_setup": telemetry_setup,
         "agent_config": ({"provider": config.provider, "model": config.model, "max_steps": config.max_steps,
                           "max_tokens": config.max_tokens, "max_output_tokens": config.max_output_tokens,
                           "temperature": config.temperature} if config else {}),

@@ -1,8 +1,54 @@
 # Recorded experiments
 
-These are **actual executions**, recorded on 2026-12-13. The repository contains **85 run reports: 48 grounded successes and 37 failures**, including one deliberately exhausted tool budget. No LLM results are claimed.
+These are **actual executions**, with commands, timestamps, runtime metadata, and evidence saved in each report. The original Java-model collection contains 85 runs (48 passes, 37 failures). New experiments below exercise real PostgreSQL databases and native observability query engines. No LLM results are claimed.
 
-## Baseline results
+## Real PostgreSQL: the main incident walkthrough
+
+The [recorded paused-replica run](postgres-rules/b2c8f36e-0c34-4f7d-a7c1-f2dd1bfd60b6.json) executed against PostgreSQL 17.4 with seed 7:
+
+| Actual SQL state | Before repair | After isolated repair |
+| --- | ---: | ---: |
+| Primary account rows | 8 | 8 |
+| Streaming-replica account rows | 6 | 8 |
+| Restored-database account rows | 6 | 8 |
+| Replica replay paused | true | false |
+| Primary/restored data fingerprints agree | false | true |
+
+The injected command was `SELECT pg_wal_replay_pause()` on the actual PostgreSQL standby. Two subsequent primary inserts committed successfully. `pg_dump` and `pg_restore` succeeded but produced a stale restored row set. The repair used a **separate three-server Compose project**, resumed replay, waited for the flush LSN, and rebuilt/restored the dump. All four final invariants passed.
+
+[Fault run summary](postgres-rules/summary.json) · [Healthy-control summary](postgres-control/summary.json) · [Observe-only comparison](postgres-observe/summary.json) · [Complete experiment explanation](../../docs/postgres-experiment.md)
+
+```bash
+python3 -m incident_bench run replica-lag-backup --system-backend postgres \
+  --agent rules --seed 7 --output .incident-bench/pg-reproduction/fault
+python3 -m incident_bench run healthy-control --system-backend postgres \
+  --agent rules --seed 7 --output .incident-bench/pg-reproduction/control
+python3 -m incident_bench benchmark --system-backend postgres \
+  --agent observe --seeds 7 --output .incident-bench/pg-reproduction/observe
+```
+
+PostgreSQL currently supports these two families. Its real LSNs, timestamps and archive hashes vary across executions; seeded row values and the intended fault schedule are reproducible. Its `postgres-v0.1` reports are labelled separately from the Java-model dataset. The investigator uses actual psql queries of a fixed diagnostic view; it is a fixture-aware baseline, not unrestricted SQL reasoning.
+
+## Native observability tools over the Java model
+
+| Investigator / backend | Runs | Exact cause | Evidence F1 | Grounded success | Diagnostic calls per run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Rules / native product APIs](native-observability/summary.json) | 12 | 100% | 1.00 | 100% | 3 |
+| [Observe / native Prometheus](native-observe/summary.json) | 12 | 8.33% | 0.00 | 0% | 1 |
+
+All twelve Java scenarios at seed 7 were queried through actual Prometheus, Loki, and Jaeger containers. Reports preserve executed PromQL/LogQL, Jaeger trace requests, native responses, ingestion readiness, retrieved IDs, and recovery results. These are real query engines over **modeled incident telemetry**; they do not turn Java component maps into a real database. The three-call rules baseline retrieves every application observation through Loki, so call counts are not directly comparable with the five-call fixture baseline.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
+  docker compose -f infrastructure/docker-compose.yml --profile observability up --build -d
+LAB_ADMIN_TOKEN=local-benchmark-token-change-me \
+python3 -m incident_bench benchmark --lab-url http://localhost:8081 \
+  --agent rules --tool-backend observability --seeds 7 \
+  --output .incident-bench/native-reproduction
+python3 scripts/check_native_reports.py .incident-bench/native-reproduction
+```
+
+## Original Java fixture baseline results
 
 The primary comparison uses all 12 templates and seeds `7,19,41`:
 

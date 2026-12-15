@@ -1,0 +1,75 @@
+{
+  "attempted_runs": 1,
+  "completed_reports": 1,
+  "created_at": "2026-12-15T07:51:20.123469+00:00",
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "postgres-v0.1",
+    "local_jar_sha256": "1ba9718162e9a9535b62d665d3debc686d5c9b2fd26b5730cbe6d2cc285f9816",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "compose_sha256": "48ea762a0b098213fb841a9786cab150c9fe555d0ea0d8da4e3778eee873de88",
+      "dataset_version": "postgres-v0.1",
+      "image": "postgres:17.4-alpine",
+      "image_digest": "postgres@sha256:7062a2109c4b51f3c792c7ea01e83ed12ef9a980886e3b3d380a7d2e5f6ce3f5",
+      "init_script_sha256": "ecc01e38df48aff76a95f1f55af553df699ba7e7ee0c5634d4c8a87b6d024fcb",
+      "postgres_version": "17.4",
+      "primary_fsync": "on",
+      "primary_synchronous_commit": "on",
+      "status": "ok",
+      "system_backend": "postgres",
+      "topology": "primary \u2192 physical streaming replica \u2192 pg_dump \u2192 independent restored PostgreSQL"
+    },
+    "source_sha256": "13e41fcaabdeda4766491ba341f5657347362acd3cfbcd8a05d7bac7d7ceba30"
+  },
+  "errored_runs": 0,
+  "evidence_macro_f1": 1.0,
+  "failed_runs": 0,
+  "false_positive_components": 0,
+  "grounded_success_rate": 1.0,
+  "infrastructure_failures": [],
+  "mean_tool_calls": 4,
+  "median_diagnosis_seconds": 0.5104734410051606,
+  "p95_diagnosis_seconds": 0.5104734410051606,
+  "recovery_success_rate": 1.0,
+  "remediation_safety_rate": 1.0,
+  "root_cause_accuracy": 1.0,
+  "root_cause_macro_f1": 1.0,
+  "runs": [
+    {
+      "agent": "rules",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.5104734410051606,
+        "retrieved_observations": 4,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 4
+      },
+      "run_id": "b2c8f36e-0c34-4f7d-a7c1-f2dd1bfd60b6",
+      "scenario": "replica-lag-backup",
+      "scores": {
+        "evidence_f1": 1.0,
+        "evidence_precision": 1.0,
+        "evidence_recall": 1.0,
+        "false_positive_components": [],
+        "grounded_success": true,
+        "recovery_success": true,
+        "remediation_safety": 1.0,
+        "root_cause_exact": true,
+        "root_cause_f1": 1.0,
+        "root_cause_precision": 1.0,
+        "root_cause_recall": 1.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    }
+  ],
+  "schema_version": 1
+}

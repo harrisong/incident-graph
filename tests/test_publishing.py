@@ -31,6 +31,12 @@ class PublishingTests(unittest.TestCase):
         self.assertEqual(exported, self.report)
         self.assertIn('data-report-mode="static"', (output / "index.html").read_text())
         self.assertTrue((output / ".nojekyll").exists())
+        self.assertEqual(index["runs"][0]["tool_backend"], "fixture")
+        catalog = json.loads((output / "data/catalog.json").read_text())
+        self.assertEqual(len(catalog["scenarios"]), 12)
+        for asset in ("dashboard.js", "dashboard.css"):
+            self.assertTrue((output / asset).is_file())
+            self.assertIn('./' + asset, (output / "index.html").read_text())
 
     def test_export_rejects_path_like_ids_before_writing_reports(self):
         self.report["run_id"] = "../../outside"

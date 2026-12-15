@@ -1,5 +1,7 @@
 # Dataset catalog · stateful-v0.1
 
+[How each fault actually happens →](../../docs/scenario-guide.md) · [Dashboard scenario explanations →](../../incident_bench/scenarios.json) · [Score guide →](../../docs/score-guide.md)
+
 The executable scenario catalog is `Lab.SCENARIOS` in the Java simulator. List it with:
 
 ```bash

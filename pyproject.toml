@@ -22,4 +22,4 @@ where = ["."]
 include = ["incident_bench*"]
 
 [tool.setuptools.package-data]
-incident_bench = ["dashboard.html"]
+incident_bench = ["dashboard.html", "dashboard.js", "dashboard.css", "scenarios.json"]

@@ -11,7 +11,12 @@ class ObserveAgent:
     usage = {"input_tokens": 0, "output_tokens": 0}
 
     def investigate(self, incident: dict, tools: ToolSession) -> Diagnosis:
-        tools.call("inspect_metrics", {})
+        if tools.backend == "postgres":
+            tools.call("query_postgres", {"target": "primary"})
+        elif tools.backend == "observability":
+            tools.call("query_prometheus", {"query": '{__name__=~"incident_lab_.+",benchmark_run_id="$RUN_ID"}'})
+        else:
+            tools.call("inspect_metrics", {})
         return Diagnosis("No fault asserted by the observe-only baseline.", [], [], [], ["observe"])
 
 
@@ -21,8 +26,24 @@ class RulesAgent:
     usage = {"input_tokens": 0, "output_tokens": 0}
 
     def investigate(self, incident: dict, tools: ToolSession) -> Diagnosis:
+        if tools.backend == "postgres":
+            states = {target: tools.call("query_postgres", {"target": target})["observations"][0]
+                      for target in ("primary", "replica", "restored")}
+            tools.call("inspect_pg_backup", {})
+            faulty = states["primary"]["attributes"]["data_fingerprint"] != states["replica"]["attributes"]["data_fingerprint"]
+            summary = "; ".join(target + ": " + json.dumps(event["attributes"], sort_keys=True) for target, event in states.items())
+            return Diagnosis(summary, ["replication_lag"] if faulty else [], ["replica", "backup"] if faulty else [],
+                             [event["id"] for event in states.values()], ["wait_for_replica", "rebuild_backup"] if faulty else ["observe"])
         observations = []
-        for name in ("inspect_metrics", "inspect_backups", "retrieve_traces", "inspect_database", "query_logs"):
+        if tools.backend == "observability":
+            # The same fixture-aware classifier, now using actual product APIs.
+            for name, arguments in (
+                ("query_prometheus", {"query": '{__name__=~"incident_lab_.+",benchmark_run_id="$RUN_ID"}'}),
+                ("query_jaeger", {}),
+                ("query_loki", {"query": '{service_name=~"incident-lab-.+"} | benchmark_run_id="$RUN_ID"'}),
+            ):
+                observations.extend(tools.call(name, arguments)["observations"])
+        for name in (() if tools.backend == "observability" else ("inspect_metrics", "inspect_backups", "retrieve_traces", "inspect_database", "query_logs")):
             cursor = 0
             while True:
                 page = tools.call(name, {"cursor": cursor, "limit": 100})
@@ -30,6 +51,8 @@ class RulesAgent:
                 if page["next_cursor"] is None:
                     break
                 cursor = page["next_cursor"]
+
+        observations = list({o["id"]: o for o in observations}.values())
 
         def find(predicate):
             return [o for o in observations if predicate(o["attributes"], o)]

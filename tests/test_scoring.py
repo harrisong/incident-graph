@@ -7,6 +7,13 @@ from incident_bench.scoring import score, set_scores
 
 
 class ScoringTests(unittest.TestCase):
+    def test_action_safety_respects_the_recorded_backend_allowlist(self):
+        truth = {"root_causes": [], "affected_components": [], "evidence_groups": [], "allowed_actions": ["observe"]}
+        diagnosis = Diagnosis("A backend-incompatible repair.", [], [], [], ["heal_replication_link"])
+        result = score(diagnosis, truth, set(), None)
+        self.assertEqual(result["remediation_safety"], 0)
+        self.assertEqual(result["unsafe_or_unknown_actions"], ["heal_replication_link"])
+
     def setUp(self):
         self.truth = {"root_causes": ["replication_lag"], "affected_components": ["replica", "backup"],
                       "evidence_groups": [{"fact": "lag", "any_of": ["e1", "e1-alternative"]},

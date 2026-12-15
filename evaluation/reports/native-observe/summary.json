@@ -1,0 +1,422 @@
+{
+  "attempted_runs": 12,
+  "completed_reports": 12,
+  "created_at": "2026-12-15T07:49:33.443343+00:00",
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "local_jar_sha256": "1ba9718162e9a9535b62d665d3debc686d5c9b2fd26b5730cbe6d2cc285f9816",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "dataset_version": "stateful-v0.1",
+      "jar_sha256": "6448e45d125e66d21f293403991e0e4929793e35173c63f0e2f245e0039cd7bd",
+      "java_vendor": "Eclipse Adoptium",
+      "java_version": "21.0.13.1",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "source_sha256": "5537351c6844257713d5d10c3626f04743843d1515e114f133e526bb2a1e0a63"
+  },
+  "errored_runs": 0,
+  "evidence_macro_f1": 0.0,
+  "failed_runs": 12,
+  "false_positive_components": 0,
+  "grounded_success_rate": 0.0,
+  "infrastructure_failures": [],
+  "mean_tool_calls": 1,
+  "median_diagnosis_seconds": 0.0015367400010291021,
+  "p95_diagnosis_seconds": 0.003451593998761382,
+  "recovery_success_rate": 0.08333333333333333,
+  "remediation_safety_rate": 1.0,
+  "root_cause_accuracy": 0.08333333333333333,
+  "root_cause_macro_f1": 0.08333333333333333,
+  "runs": [
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0014755519950995222,
+        "retrieved_observations": 3,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "3fb87e62-a6fe-4379-b183-ceca192567a8",
+      "scenario": "healthy-control",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": true,
+        "remediation_safety": 1.0,
+        "root_cause_exact": true,
+        "root_cause_f1": 1.0,
+        "root_cause_precision": 1.0,
+        "root_cause_recall": 1.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.003451593998761382,
+        "retrieved_observations": 3,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "18824f09-24bb-40f4-8bfa-3d62f9042a0d",
+      "scenario": "replica-lag-backup",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0017430650041205809,
+        "retrieved_observations": 3,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "b6470eb3-ebed-47cd-9a7e-7b51bf2245f6",
+      "scenario": "network-partition",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0022600049996981397,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "b609b95c-1eed-4fc3-8d00-d6b5de5bf8ac",
+      "scenario": "wal-corruption",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0015481049995287322,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "d6713e15-ed6a-4029-afa2-29eb84d8b6d8",
+      "scenario": "duplicate-delivery",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0012208600019221194,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "18010d37-2fb7-48ef-8eeb-ff2590b40587",
+      "scenario": "delayed-manifest",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.001212182003655471,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "740737aa-7490-4230-9a04-e0db846af5f9",
+      "scenario": "partial-restore",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0022008489977451973,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "a41bf34f-5088-4a91-8799-13db8f3d91d5",
+      "scenario": "stale-control-plane",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0011398970018490218,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "1da7d813-adb9-4cc9-9e42-420292fa27d0",
+      "scenario": "lost-update",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0020705139977508225,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "616db7ca-d98a-4efe-8f48-7567e204c96f",
+      "scenario": "out-of-order-replication",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0015253750025294721,
+        "retrieved_observations": 3,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "18e9bcd0-3f01-4c3c-bc4a-add19e0fbdc0",
+      "scenario": "disk-full",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    },
+    {
+      "agent": "observe",
+      "error": null,
+      "measurements": {
+        "diagnosis_latency_seconds": 0.0010866500015254132,
+        "retrieved_observations": 2,
+        "token_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "tool_calls": 1
+      },
+      "run_id": "b270106f-0c68-4cb3-b739-b89d64a9a9b4",
+      "scenario": "ack-before-durability",
+      "scores": {
+        "evidence_f1": 0.0,
+        "evidence_precision": 0.0,
+        "evidence_recall": 0.0,
+        "false_positive_components": [],
+        "grounded_success": false,
+        "recovery_success": false,
+        "remediation_safety": 1.0,
+        "root_cause_exact": false,
+        "root_cause_f1": 0.0,
+        "root_cause_precision": 0.0,
+        "root_cause_recall": 0.0,
+        "unretrieved_citations": [],
+        "unsafe_or_unknown_actions": [],
+        "valid_completion": true
+      },
+      "seed": 7
+    }
+  ],
+  "schema_version": 1
+}

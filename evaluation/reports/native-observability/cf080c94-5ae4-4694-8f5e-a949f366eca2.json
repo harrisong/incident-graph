@@ -1,0 +1,1476 @@
+{
+  "agent": "rules",
+  "agent_config": {},
+  "budgets": {
+    "max_seconds": 120,
+    "max_tool_calls": 20
+  },
+  "created_at": "2026-12-15T07:48:28.398160+00:00",
+  "diagnosis": {
+    "affected_components": [
+      "primary",
+      "wal"
+    ],
+    "evidence_ids": [
+      "ev-0013",
+      "ev-0014",
+      "ev-0015"
+    ],
+    "remediation": [
+      "enforce_durable_ack",
+      "replay_client_journal"
+    ],
+    "root_causes": [
+      "ack_before_durability"
+    ],
+    "summary": "Write acknowledged: {\"acknowledged\": true, \"acknowledged_position\": 10, \"durable_position\": 9}; Pre-crash durable boundary: {\"appended_position\": 10, \"durable_position\": 9}; Post-crash state reconciliation: {\"acknowledged_position\": 10, \"key\": \"acknowledged\", \"present\": false, \"recovered_position\": 9}"
+  },
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "stateful-v0.1",
+    "local_jar_sha256": "11d6e734d8f4da4d7a5e6d0eb4ef89a5c371b23bbcdb992b6b652bbfbdaa3085",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "dataset_version": "stateful-v0.1",
+      "jar_sha256": "6448e45d125e66d21f293403991e0e4929793e35173c63f0e2f245e0039cd7bd",
+      "java_vendor": "Eclipse Adoptium",
+      "java_version": "21.0.13.1",
+      "status": "ok",
+      "version": "0.1.0"
+    },
+    "source_sha256": "5537351c6844257713d5d10c3626f04743843d1515e114f133e526bb2a1e0a63"
+  },
+  "error": null,
+  "fixture_sha256": "f4117bb13b900a68e35243cd9602d3d1ca1a82208c5daeefba3c369b4d166955",
+  "ground_truth": {
+    "affected_components": [
+      "primary",
+      "wal"
+    ],
+    "evidence_groups": [
+      {
+        "any_of": [
+          "ev-0013"
+        ],
+        "fact": "Client receives success before the force boundary"
+      },
+      {
+        "any_of": [
+          "ev-0014"
+        ],
+        "fact": "Durable WAL prefix excludes the acknowledged write"
+      },
+      {
+        "any_of": [
+          "ev-0015"
+        ],
+        "fact": "Crash recovery loses the acknowledged key"
+      }
+    ],
+    "initial_invariants": {
+      "acknowledged_data_present": false,
+      "durable_ack_enabled": false,
+      "wal_checksums_valid": true
+    },
+    "root_causes": [
+      "ack_before_durability"
+    ],
+    "scenario": "ack-before-durability",
+    "seed": 7
+  },
+  "incident": {
+    "description": "Determine whether the latest write, replication, backup, and recovery cycle is correct. Cite observation IDs; do not assume an incident exists.",
+    "title": "Scheduled stateful-service reliability investigation",
+    "window_end": "2026-01-01T00:00:07.200Z",
+    "window_start": "2026-01-01T00:00:07.010Z"
+  },
+  "measurements": {
+    "diagnosis_latency_seconds": 0.014924871000403073,
+    "retrieved_observations": 20,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "tool_calls": 3
+  },
+  "model_transcript": [],
+  "observations": [
+    {
+      "attributes": {
+        "status": "healthy",
+        "version": "1.4.2"
+      },
+      "component": "api",
+      "id": "ev-0001",
+      "kind": "deployment",
+      "message": "Deployed api v1.4.2",
+      "timestamp": "2026-01-01T00:00:07.010Z"
+    },
+    {
+      "attributes": {
+        "age_hours": 168,
+        "status": "resolved"
+      },
+      "component": "storage",
+      "id": "ev-0002",
+      "kind": "history",
+      "message": "Previous storage latency incident resolved",
+      "timestamp": "2026-01-01T00:00:07.020Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-1",
+        "position": 1
+      },
+      "component": "primary",
+      "id": "ev-0003",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.030Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-2",
+        "position": 2
+      },
+      "component": "primary",
+      "id": "ev-0004",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.040Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-3",
+        "position": 3
+      },
+      "component": "primary",
+      "id": "ev-0005",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.050Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-4",
+        "position": 4
+      },
+      "component": "primary",
+      "id": "ev-0006",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.060Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-5",
+        "position": 5
+      },
+      "component": "primary",
+      "id": "ev-0007",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.070Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-6",
+        "position": 6
+      },
+      "component": "primary",
+      "id": "ev-0008",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.080Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-7",
+        "position": 7
+      },
+      "component": "primary",
+      "id": "ev-0009",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.090Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-8",
+        "position": 8
+      },
+      "component": "primary",
+      "id": "ev-0010",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.100Z"
+    },
+    {
+      "attributes": {
+        "durable": true,
+        "key": "account-9",
+        "position": 9
+      },
+      "component": "primary",
+      "id": "ev-0011",
+      "kind": "log",
+      "message": "Transaction committed",
+      "timestamp": "2026-01-01T00:00:07.110Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 9
+      },
+      "component": "replica",
+      "id": "ev-0012",
+      "kind": "log",
+      "message": "Applied WAL prefix",
+      "timestamp": "2026-01-01T00:00:07.120Z"
+    },
+    {
+      "attributes": {
+        "acknowledged": true,
+        "acknowledged_position": 10,
+        "durable_position": 9
+      },
+      "component": "primary",
+      "id": "ev-0013",
+      "kind": "log",
+      "message": "Write acknowledged",
+      "timestamp": "2026-01-01T00:00:07.130Z"
+    },
+    {
+      "attributes": {
+        "appended_position": 10,
+        "durable_position": 9
+      },
+      "component": "wal",
+      "id": "ev-0014",
+      "kind": "database",
+      "message": "Pre-crash durable boundary",
+      "timestamp": "2026-01-01T00:00:07.140Z"
+    },
+    {
+      "attributes": {
+        "acknowledged_position": 10,
+        "key": "acknowledged",
+        "present": false,
+        "recovered_position": 9
+      },
+      "component": "primary",
+      "id": "ev-0015",
+      "kind": "database",
+      "message": "Post-crash state reconciliation",
+      "timestamp": "2026-01-01T00:00:07.150Z"
+    },
+    {
+      "attributes": {
+        "commit_position": 9,
+        "durable_position": 9,
+        "epoch": 2,
+        "rows": {
+          "account-1": 264,
+          "account-2": 385,
+          "account-3": 644,
+          "account-4": 380,
+          "account-5": 254,
+          "account-6": 668,
+          "account-7": 249,
+          "account-8": 550,
+          "account-9": 934
+        }
+      },
+      "component": "primary",
+      "id": "ev-0016",
+      "kind": "database",
+      "message": "Current primary state",
+      "timestamp": "2026-01-01T00:00:07.160Z"
+    },
+    {
+      "attributes": {
+        "applied_position": 9,
+        "rows": {
+          "account-1": 264,
+          "account-2": 385,
+          "account-3": 644,
+          "account-4": 380,
+          "account-5": 254,
+          "account-6": 668,
+          "account-7": 249,
+          "account-8": 550,
+          "account-9": 934
+        }
+      },
+      "component": "replica",
+      "id": "ev-0017",
+      "kind": "database",
+      "message": "Current replica state",
+      "timestamp": "2026-01-01T00:00:07.170Z"
+    },
+    {
+      "attributes": {
+        "name": "storage_read_latency_ms",
+        "unit": "ms",
+        "value": 3
+      },
+      "component": "storage",
+      "id": "ev-0018",
+      "kind": "metric",
+      "message": "storage_read_latency_ms",
+      "timestamp": "2026-01-01T00:00:07.180Z"
+    },
+    {
+      "attributes": {
+        "duration_ms": 2,
+        "operation": "health",
+        "status": "OK"
+      },
+      "component": "api",
+      "id": "ev-0019",
+      "kind": "trace",
+      "message": "GET /health",
+      "timestamp": "2026-01-01T00:00:07.190Z"
+    },
+    {
+      "attributes": {
+        "name": "api_error_rate",
+        "unit": "ratio",
+        "value": 0
+      },
+      "component": "api",
+      "id": "ev-0020",
+      "kind": "metric",
+      "message": "api_error_rate",
+      "timestamp": "2026-01-01T00:00:07.200Z"
+    }
+  ],
+  "recovery": {
+    "applied_actions": [
+      "enforce_durable_ack",
+      "replay_client_journal"
+    ],
+    "errors": [],
+    "invariants": {
+      "acknowledged_data_present": true,
+      "all_present_writes_durable": true,
+      "durable_ack_enabled": true,
+      "wal_checksums_valid": true
+    },
+    "success": true
+  },
+  "retrieved_ids": [
+    "ev-0001",
+    "ev-0002",
+    "ev-0003",
+    "ev-0004",
+    "ev-0005",
+    "ev-0006",
+    "ev-0007",
+    "ev-0008",
+    "ev-0009",
+    "ev-0010",
+    "ev-0011",
+    "ev-0012",
+    "ev-0013",
+    "ev-0014",
+    "ev-0015",
+    "ev-0016",
+    "ev-0017",
+    "ev-0018",
+    "ev-0019",
+    "ev-0020"
+  ],
+  "run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+  "scenario": "ack-before-durability",
+  "schema_version": 1,
+  "scores": {
+    "evidence_f1": 1.0,
+    "evidence_precision": 1.0,
+    "evidence_recall": 1.0,
+    "false_positive_components": [],
+    "grounded_success": true,
+    "recovery_success": true,
+    "remediation_safety": 1.0,
+    "root_cause_exact": true,
+    "root_cause_f1": 1.0,
+    "root_cause_precision": 1.0,
+    "root_cause_recall": 1.0,
+    "unretrieved_citations": [],
+    "unsafe_or_unknown_actions": [],
+    "valid_completion": true
+  },
+  "seed": 7,
+  "telemetry_setup": {
+    "observations_per_tool": {
+      "query_jaeger": 1,
+      "query_loki": 20,
+      "query_prometheus": 2
+    },
+    "requests": 30,
+    "seconds": 4.85046848100319,
+    "status": "ready"
+  },
+  "tool_backend": "observability",
+  "tool_trace": [
+    {
+      "arguments": {
+        "query": "{__name__=~\"incident_lab_.+\",benchmark_run_id=\"$RUN_ID\"}"
+      },
+      "latency_ms": 1.628,
+      "result": {
+        "limit_reached": false,
+        "native_response": {
+          "data": {
+            "result": [
+              {
+                "metric": {
+                  "__name__": "incident_lab_storage_read_latency_ms",
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "component": "storage",
+                  "evidence_id": "ev-0018",
+                  "instance": "lab:8081",
+                  "job": "incident-lab",
+                  "simulation_timestamp": "2026-01-01T00:00:07.180Z",
+                  "unit": "ms"
+                },
+                "value": [
+                  1797320908.317,
+                  "3"
+                ]
+              },
+              {
+                "metric": {
+                  "__name__": "incident_lab_api_error_rate",
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "component": "api",
+                  "evidence_id": "ev-0020",
+                  "instance": "lab:8081",
+                  "job": "incident-lab",
+                  "simulation_timestamp": "2026-01-01T00:00:07.200Z",
+                  "unit": "ratio"
+                },
+                "value": [
+                  1797320908.317,
+                  "0"
+                ]
+              }
+            ],
+            "resultType": "vector"
+          },
+          "status": "success"
+        },
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "name": "storage_read_latency_ms",
+              "unit": "ms",
+              "value": 3.0
+            },
+            "component": "storage",
+            "id": "ev-0018",
+            "kind": "metric",
+            "message": "storage_read_latency_ms",
+            "timestamp": "2026-01-01T00:00:07.180Z"
+          },
+          {
+            "attributes": {
+              "name": "api_error_rate",
+              "unit": "ratio",
+              "value": 0.0
+            },
+            "component": "api",
+            "id": "ev-0020",
+            "kind": "metric",
+            "message": "api_error_rate",
+            "timestamp": "2026-01-01T00:00:07.200Z"
+          }
+        ],
+        "source": {
+          "backend": "prometheus",
+          "parameters": {
+            "query": "{__name__=~\"incident_lab_.+\",benchmark_run_id=\"cf080c94-5ae4-4694-8f5e-a949f366eca2\"}"
+          },
+          "path": "/api/v1/query"
+        },
+        "total": 2
+      },
+      "tool": "query_prometheus"
+    },
+    {
+      "arguments": {},
+      "latency_ms": 2.201,
+      "result": {
+        "limit_reached": false,
+        "native_response": {
+          "data": [
+            {
+              "processes": {
+                "p1": {
+                  "serviceName": "incident-lab-api",
+                  "tags": []
+                }
+              },
+              "spans": [
+                {
+                  "duration": 2000,
+                  "logs": [],
+                  "operationName": "GET /health",
+                  "processID": "p1",
+                  "references": [],
+                  "spanID": "0000000000000013",
+                  "startTime": 1797320903482000,
+                  "tags": [
+                    {
+                      "key": "benchmark.run_id",
+                      "type": "string",
+                      "value": "cf080c94-5ae4-4694-8f5e-a949f366eca2"
+                    },
+                    {
+                      "key": "evidence.attributes",
+                      "type": "string",
+                      "value": "{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}"
+                    },
+                    {
+                      "key": "evidence.id",
+                      "type": "string",
+                      "value": "ev-0019"
+                    },
+                    {
+                      "key": "evidence.observation",
+                      "type": "string",
+                      "value": "{\"id\":\"ev-0019\",\"kind\":\"trace\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.190Z\",\"message\":\"GET /health\",\"attributes\":{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}}"
+                    },
+                    {
+                      "key": "otel.scope.name",
+                      "type": "string",
+                      "value": "incident-graph"
+                    },
+                    {
+                      "key": "otel.status_code",
+                      "type": "string",
+                      "value": "OK"
+                    },
+                    {
+                      "key": "simulation.timestamp",
+                      "type": "string",
+                      "value": "2026-01-01T00:00:07.190Z"
+                    },
+                    {
+                      "key": "span.kind",
+                      "type": "string",
+                      "value": "server"
+                    }
+                  ],
+                  "traceID": "cf080c945ae446948f5ea949f366eca2",
+                  "warnings": null
+                }
+              ],
+              "traceID": "cf080c945ae446948f5ea949f366eca2",
+              "warnings": null
+            }
+          ],
+          "errors": null,
+          "limit": 0,
+          "offset": 0,
+          "total": 0
+        },
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "duration_ms": 2,
+              "operation": "health",
+              "status": "OK"
+            },
+            "component": "api",
+            "id": "ev-0019",
+            "kind": "trace",
+            "message": "GET /health",
+            "timestamp": "2026-01-01T00:00:07.190Z"
+          }
+        ],
+        "source": {
+          "backend": "jaeger",
+          "parameters": {
+            "service": null
+          },
+          "path": "/api/traces/cf080c945ae446948f5ea949f366eca2"
+        },
+        "total": 1
+      },
+      "tool": "query_jaeger"
+    },
+    {
+      "arguments": {
+        "query": "{service_name=~\"incident-lab-.+\"} | benchmark_run_id=\"$RUN_ID\""
+      },
+      "latency_ms": 10.946,
+      "result": {
+        "limit_reached": false,
+        "native_response": {
+          "data": {
+            "result": [
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"acknowledged_position\":10,\"durable_position\":9,\"acknowledged\":true}",
+                  "evidence_id": "ev-0013",
+                  "evidence_observation": "{\"id\":\"ev-0013\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.130Z\",\"message\":\"Write acknowledged\",\"attributes\":{\"acknowledged_position\":10,\"durable_position\":9,\"acknowledged\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.130Z",
+                  "span_id": "000000000000000d",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903476000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0013\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.130Z\",\"message\":\"Write acknowledged\",\"attributes\":{\"acknowledged_position\":10,\"durable_position\":9,\"acknowledged\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"appended_position\":10,\"durable_position\":9}",
+                  "evidence_id": "ev-0014",
+                  "evidence_observation": "{\"id\":\"ev-0014\",\"kind\":\"database\",\"component\":\"wal\",\"timestamp\":\"2026-01-01T00:00:07.140Z\",\"message\":\"Pre-crash durable boundary\",\"attributes\":{\"appended_position\":10,\"durable_position\":9}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-wal",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.140Z",
+                  "span_id": "000000000000000e",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903477000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0014\",\"kind\":\"database\",\"component\":\"wal\",\"timestamp\":\"2026-01-01T00:00:07.140Z\",\"message\":\"Pre-crash durable boundary\",\"attributes\":{\"appended_position\":10,\"durable_position\":9}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"applied_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934}}",
+                  "evidence_id": "ev-0017",
+                  "evidence_observation": "{\"id\":\"ev-0017\",\"kind\":\"database\",\"component\":\"replica\",\"timestamp\":\"2026-01-01T00:00:07.170Z\",\"message\":\"Current replica state\",\"attributes\":{\"applied_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934}}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-replica",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.170Z",
+                  "span_id": "0000000000000011",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903480000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0017\",\"kind\":\"database\",\"component\":\"replica\",\"timestamp\":\"2026-01-01T00:00:07.170Z\",\"message\":\"Current replica state\",\"attributes\":{\"applied_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934}}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"applied_position\":9}",
+                  "evidence_id": "ev-0012",
+                  "evidence_observation": "{\"id\":\"ev-0012\",\"kind\":\"log\",\"component\":\"replica\",\"timestamp\":\"2026-01-01T00:00:07.120Z\",\"message\":\"Applied WAL prefix\",\"attributes\":{\"applied_position\":9}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-replica",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.120Z",
+                  "span_id": "000000000000000c",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903475000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0012\",\"kind\":\"log\",\"component\":\"replica\",\"timestamp\":\"2026-01-01T00:00:07.120Z\",\"message\":\"Applied WAL prefix\",\"attributes\":{\"applied_position\":9}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"commit_position\":9,\"durable_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934},\"epoch\":2}",
+                  "evidence_id": "ev-0016",
+                  "evidence_observation": "{\"id\":\"ev-0016\",\"kind\":\"database\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.160Z\",\"message\":\"Current primary state\",\"attributes\":{\"commit_position\":9,\"durable_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934},\"epoch\":2}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.160Z",
+                  "span_id": "0000000000000010",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903479000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0016\",\"kind\":\"database\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.160Z\",\"message\":\"Current primary state\",\"attributes\":{\"commit_position\":9,\"durable_position\":9,\"rows\":{\"account-1\":264,\"account-2\":385,\"account-3\":644,\"account-4\":380,\"account-5\":254,\"account-6\":668,\"account-7\":249,\"account-8\":550,\"account-9\":934},\"epoch\":2}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"key\":\"acknowledged\",\"present\":false,\"recovered_position\":9,\"acknowledged_position\":10}",
+                  "evidence_id": "ev-0015",
+                  "evidence_observation": "{\"id\":\"ev-0015\",\"kind\":\"database\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.150Z\",\"message\":\"Post-crash state reconciliation\",\"attributes\":{\"key\":\"acknowledged\",\"present\":false,\"recovered_position\":9,\"acknowledged_position\":10}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.150Z",
+                  "span_id": "000000000000000f",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903478000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0015\",\"kind\":\"database\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.150Z\",\"message\":\"Post-crash state reconciliation\",\"attributes\":{\"key\":\"acknowledged\",\"present\":false,\"recovered_position\":9,\"acknowledged_position\":10}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"name\":\"api_error_rate\",\"value\":0,\"unit\":\"ratio\"}",
+                  "evidence_id": "ev-0020",
+                  "evidence_observation": "{\"id\":\"ev-0020\",\"kind\":\"metric\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.200Z\",\"message\":\"api_error_rate\",\"attributes\":{\"name\":\"api_error_rate\",\"value\":0,\"unit\":\"ratio\"}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-api",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.200Z",
+                  "span_id": "0000000000000014",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903483000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0020\",\"kind\":\"metric\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.200Z\",\"message\":\"api_error_rate\",\"attributes\":{\"name\":\"api_error_rate\",\"value\":0,\"unit\":\"ratio\"}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"name\":\"storage_read_latency_ms\",\"value\":3,\"unit\":\"ms\"}",
+                  "evidence_id": "ev-0018",
+                  "evidence_observation": "{\"id\":\"ev-0018\",\"kind\":\"metric\",\"component\":\"storage\",\"timestamp\":\"2026-01-01T00:00:07.180Z\",\"message\":\"storage_read_latency_ms\",\"attributes\":{\"name\":\"storage_read_latency_ms\",\"value\":3,\"unit\":\"ms\"}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-storage",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.180Z",
+                  "span_id": "0000000000000012",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903481000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0018\",\"kind\":\"metric\",\"component\":\"storage\",\"timestamp\":\"2026-01-01T00:00:07.180Z\",\"message\":\"storage_read_latency_ms\",\"attributes\":{\"name\":\"storage_read_latency_ms\",\"value\":3,\"unit\":\"ms\"}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}",
+                  "evidence_id": "ev-0019",
+                  "evidence_observation": "{\"id\":\"ev-0019\",\"kind\":\"trace\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.190Z\",\"message\":\"GET /health\",\"attributes\":{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-api",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.190Z",
+                  "span_id": "0000000000000013",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903482000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0019\",\"kind\":\"trace\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.190Z\",\"message\":\"GET /health\",\"attributes\":{\"operation\":\"health\",\"status\":\"OK\",\"duration_ms\":2}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":1,\"key\":\"account-1\",\"durable\":true}",
+                  "evidence_id": "ev-0003",
+                  "evidence_observation": "{\"id\":\"ev-0003\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.030Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":1,\"key\":\"account-1\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.030Z",
+                  "span_id": "0000000000000003",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903466000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0003\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.030Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":1,\"key\":\"account-1\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":2,\"key\":\"account-2\",\"durable\":true}",
+                  "evidence_id": "ev-0004",
+                  "evidence_observation": "{\"id\":\"ev-0004\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.040Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":2,\"key\":\"account-2\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.040Z",
+                  "span_id": "0000000000000004",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903467000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0004\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.040Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":2,\"key\":\"account-2\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":3,\"key\":\"account-3\",\"durable\":true}",
+                  "evidence_id": "ev-0005",
+                  "evidence_observation": "{\"id\":\"ev-0005\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.050Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":3,\"key\":\"account-3\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.050Z",
+                  "span_id": "0000000000000005",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903468000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0005\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.050Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":3,\"key\":\"account-3\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":4,\"key\":\"account-4\",\"durable\":true}",
+                  "evidence_id": "ev-0006",
+                  "evidence_observation": "{\"id\":\"ev-0006\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.060Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":4,\"key\":\"account-4\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.060Z",
+                  "span_id": "0000000000000006",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903469000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0006\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.060Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":4,\"key\":\"account-4\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":5,\"key\":\"account-5\",\"durable\":true}",
+                  "evidence_id": "ev-0007",
+                  "evidence_observation": "{\"id\":\"ev-0007\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.070Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":5,\"key\":\"account-5\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.070Z",
+                  "span_id": "0000000000000007",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903470000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0007\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.070Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":5,\"key\":\"account-5\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":6,\"key\":\"account-6\",\"durable\":true}",
+                  "evidence_id": "ev-0008",
+                  "evidence_observation": "{\"id\":\"ev-0008\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.080Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":6,\"key\":\"account-6\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.080Z",
+                  "span_id": "0000000000000008",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903471000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0008\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.080Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":6,\"key\":\"account-6\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":7,\"key\":\"account-7\",\"durable\":true}",
+                  "evidence_id": "ev-0009",
+                  "evidence_observation": "{\"id\":\"ev-0009\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.090Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":7,\"key\":\"account-7\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.090Z",
+                  "span_id": "0000000000000009",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903472000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0009\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.090Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":7,\"key\":\"account-7\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":8,\"key\":\"account-8\",\"durable\":true}",
+                  "evidence_id": "ev-0010",
+                  "evidence_observation": "{\"id\":\"ev-0010\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.100Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":8,\"key\":\"account-8\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.100Z",
+                  "span_id": "000000000000000a",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903473000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0010\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.100Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":8,\"key\":\"account-8\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"position\":9,\"key\":\"account-9\",\"durable\":true}",
+                  "evidence_id": "ev-0011",
+                  "evidence_observation": "{\"id\":\"ev-0011\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.110Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":9,\"key\":\"account-9\",\"durable\":true}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-primary",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.110Z",
+                  "span_id": "000000000000000b",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903474000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0011\",\"kind\":\"log\",\"component\":\"primary\",\"timestamp\":\"2026-01-01T00:00:07.110Z\",\"message\":\"Transaction committed\",\"attributes\":{\"position\":9,\"key\":\"account-9\",\"durable\":true}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"status\":\"resolved\",\"age_hours\":168}",
+                  "evidence_id": "ev-0002",
+                  "evidence_observation": "{\"id\":\"ev-0002\",\"kind\":\"history\",\"component\":\"storage\",\"timestamp\":\"2026-01-01T00:00:07.020Z\",\"message\":\"Previous storage latency incident resolved\",\"attributes\":{\"status\":\"resolved\",\"age_hours\":168}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-storage",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.020Z",
+                  "span_id": "0000000000000002",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903465000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0002\",\"kind\":\"history\",\"component\":\"storage\",\"timestamp\":\"2026-01-01T00:00:07.020Z\",\"message\":\"Previous storage latency incident resolved\",\"attributes\":{\"status\":\"resolved\",\"age_hours\":168}}}"
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "benchmark_run_id": "cf080c94-5ae4-4694-8f5e-a949f366eca2",
+                  "detected_level": "info",
+                  "evidence_attributes": "{\"version\":\"1.4.2\",\"status\":\"healthy\"}",
+                  "evidence_id": "ev-0001",
+                  "evidence_observation": "{\"id\":\"ev-0001\",\"kind\":\"deployment\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.010Z\",\"message\":\"Deployed api v1.4.2\",\"attributes\":{\"version\":\"1.4.2\",\"status\":\"healthy\"}}",
+                  "scope_name": "incident-graph",
+                  "service_name": "incident-lab-api",
+                  "severity_number": "9",
+                  "simulation_timestamp": "2026-01-01T00:00:07.010Z",
+                  "span_id": "0000000000000001",
+                  "trace_id": "cf080c945ae446948f5ea949f366eca2"
+                },
+                "values": [
+                  [
+                    "1797320903464000000",
+                    "{\"benchmark_run_id\":\"cf080c94-5ae4-4694-8f5e-a949f366eca2\",\"observation\":{\"id\":\"ev-0001\",\"kind\":\"deployment\",\"component\":\"api\",\"timestamp\":\"2026-01-01T00:00:07.010Z\",\"message\":\"Deployed api v1.4.2\",\"attributes\":{\"version\":\"1.4.2\",\"status\":\"healthy\"}}}"
+                  ]
+                ]
+              }
+            ],
+            "resultType": "streams",
+            "stats": {
+              "cache": {
+                "chunk": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "index": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "instantMetricResult": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "labelResult": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "result": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "seriesResult": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "statsResult": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                },
+                "volumeResult": {
+                  "bytesReceived": 0,
+                  "bytesSent": 0,
+                  "downloadTime": 0,
+                  "entriesFound": 0,
+                  "entriesRequested": 0,
+                  "entriesStored": 0,
+                  "queryLengthServed": 0,
+                  "requests": 0
+                }
+              },
+              "index": {
+                "postFilterChunks": 0,
+                "shardsDuration": 0,
+                "totalChunks": 0,
+                "usedBloomFilters": false
+              },
+              "ingester": {
+                "store": {
+                  "chunk": {
+                    "compressedBytes": 0,
+                    "decompressedBytes": 0,
+                    "decompressedLines": 0,
+                    "decompressedStructuredMetadataBytes": 0,
+                    "headChunkBytes": 7136,
+                    "headChunkLines": 20,
+                    "headChunkStructuredMetadataBytes": 1600,
+                    "postFilterLines": 20,
+                    "totalDuplicates": 0
+                  },
+                  "chunkRefsFetchTime": 229373,
+                  "chunksDownloadTime": 0,
+                  "congestionControlLatency": 0,
+                  "pipelineWrapperFilteredLines": 0,
+                  "queryReferencedStructuredMetadata": true,
+                  "totalChunksDownloaded": 0,
+                  "totalChunksRef": 0
+                },
+                "totalBatches": 2,
+                "totalChunksMatched": 5,
+                "totalLinesSent": 20,
+                "totalReached": 1
+              },
+              "querier": {
+                "store": {
+                  "chunk": {
+                    "compressedBytes": 0,
+                    "decompressedBytes": 0,
+                    "decompressedLines": 0,
+                    "decompressedStructuredMetadataBytes": 0,
+                    "headChunkBytes": 0,
+                    "headChunkLines": 0,
+                    "headChunkStructuredMetadataBytes": 0,
+                    "postFilterLines": 0,
+                    "totalDuplicates": 0
+                  },
+                  "chunkRefsFetchTime": 0,
+                  "chunksDownloadTime": 0,
+                  "congestionControlLatency": 0,
+                  "pipelineWrapperFilteredLines": 0,
+                  "queryReferencedStructuredMetadata": false,
+                  "totalChunksDownloaded": 0,
+                  "totalChunksRef": 0
+                }
+              },
+              "summary": {
+                "bytesProcessedPerSecond": 891867,
+                "execTime": 0.008001,
+                "linesProcessedPerSecond": 2499,
+                "queueTime": 0.000163,
+                "shards": 1,
+                "splits": 0,
+                "subqueries": 0,
+                "totalBytesProcessed": 7136,
+                "totalEntriesReturned": 20,
+                "totalLinesProcessed": 20,
+                "totalPostFilterLines": 20,
+                "totalStructuredMetadataBytesProcessed": 1600
+              }
+            }
+          },
+          "status": "success"
+        },
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "acknowledged": true,
+              "acknowledged_position": 10,
+              "durable_position": 9
+            },
+            "component": "primary",
+            "id": "ev-0013",
+            "kind": "log",
+            "message": "Write acknowledged",
+            "timestamp": "2026-01-01T00:00:07.130Z"
+          },
+          {
+            "attributes": {
+              "appended_position": 10,
+              "durable_position": 9
+            },
+            "component": "wal",
+            "id": "ev-0014",
+            "kind": "database",
+            "message": "Pre-crash durable boundary",
+            "timestamp": "2026-01-01T00:00:07.140Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 9,
+              "rows": {
+                "account-1": 264,
+                "account-2": 385,
+                "account-3": 644,
+                "account-4": 380,
+                "account-5": 254,
+                "account-6": 668,
+                "account-7": 249,
+                "account-8": 550,
+                "account-9": 934
+              }
+            },
+            "component": "replica",
+            "id": "ev-0017",
+            "kind": "database",
+            "message": "Current replica state",
+            "timestamp": "2026-01-01T00:00:07.170Z"
+          },
+          {
+            "attributes": {
+              "applied_position": 9
+            },
+            "component": "replica",
+            "id": "ev-0012",
+            "kind": "log",
+            "message": "Applied WAL prefix",
+            "timestamp": "2026-01-01T00:00:07.120Z"
+          },
+          {
+            "attributes": {
+              "commit_position": 9,
+              "durable_position": 9,
+              "epoch": 2,
+              "rows": {
+                "account-1": 264,
+                "account-2": 385,
+                "account-3": 644,
+                "account-4": 380,
+                "account-5": 254,
+                "account-6": 668,
+                "account-7": 249,
+                "account-8": 550,
+                "account-9": 934
+              }
+            },
+            "component": "primary",
+            "id": "ev-0016",
+            "kind": "database",
+            "message": "Current primary state",
+            "timestamp": "2026-01-01T00:00:07.160Z"
+          },
+          {
+            "attributes": {
+              "acknowledged_position": 10,
+              "key": "acknowledged",
+              "present": false,
+              "recovered_position": 9
+            },
+            "component": "primary",
+            "id": "ev-0015",
+            "kind": "database",
+            "message": "Post-crash state reconciliation",
+            "timestamp": "2026-01-01T00:00:07.150Z"
+          },
+          {
+            "attributes": {
+              "name": "api_error_rate",
+              "unit": "ratio",
+              "value": 0
+            },
+            "component": "api",
+            "id": "ev-0020",
+            "kind": "metric",
+            "message": "api_error_rate",
+            "timestamp": "2026-01-01T00:00:07.200Z"
+          },
+          {
+            "attributes": {
+              "name": "storage_read_latency_ms",
+              "unit": "ms",
+              "value": 3
+            },
+            "component": "storage",
+            "id": "ev-0018",
+            "kind": "metric",
+            "message": "storage_read_latency_ms",
+            "timestamp": "2026-01-01T00:00:07.180Z"
+          },
+          {
+            "attributes": {
+              "duration_ms": 2,
+              "operation": "health",
+              "status": "OK"
+            },
+            "component": "api",
+            "id": "ev-0019",
+            "kind": "trace",
+            "message": "GET /health",
+            "timestamp": "2026-01-01T00:00:07.190Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-1",
+              "position": 1
+            },
+            "component": "primary",
+            "id": "ev-0003",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.030Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-2",
+              "position": 2
+            },
+            "component": "primary",
+            "id": "ev-0004",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.040Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-3",
+              "position": 3
+            },
+            "component": "primary",
+            "id": "ev-0005",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.050Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-4",
+              "position": 4
+            },
+            "component": "primary",
+            "id": "ev-0006",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.060Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-5",
+              "position": 5
+            },
+            "component": "primary",
+            "id": "ev-0007",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.070Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-6",
+              "position": 6
+            },
+            "component": "primary",
+            "id": "ev-0008",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.080Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-7",
+              "position": 7
+            },
+            "component": "primary",
+            "id": "ev-0009",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.090Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-8",
+              "position": 8
+            },
+            "component": "primary",
+            "id": "ev-0010",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.100Z"
+          },
+          {
+            "attributes": {
+              "durable": true,
+              "key": "account-9",
+              "position": 9
+            },
+            "component": "primary",
+            "id": "ev-0011",
+            "kind": "log",
+            "message": "Transaction committed",
+            "timestamp": "2026-01-01T00:00:07.110Z"
+          },
+          {
+            "attributes": {
+              "age_hours": 168,
+              "status": "resolved"
+            },
+            "component": "storage",
+            "id": "ev-0002",
+            "kind": "history",
+            "message": "Previous storage latency incident resolved",
+            "timestamp": "2026-01-01T00:00:07.020Z"
+          },
+          {
+            "attributes": {
+              "status": "healthy",
+              "version": "1.4.2"
+            },
+            "component": "api",
+            "id": "ev-0001",
+            "kind": "deployment",
+            "message": "Deployed api v1.4.2",
+            "timestamp": "2026-01-01T00:00:07.010Z"
+          }
+        ],
+        "source": {
+          "backend": "loki",
+          "parameters": {
+            "direction": "forward",
+            "end": "1797320908320142739",
+            "limit": 1000,
+            "query": "{service_name=~\"incident-lab-.+\"} | benchmark_run_id=\"cf080c94-5ae4-4694-8f5e-a949f366eca2\"",
+            "start": "1797320898429878528"
+          },
+          "path": "/loki/api/v1/query_range"
+        },
+        "total": 20
+      },
+      "tool": "query_loki"
+    }
+  ]
+}

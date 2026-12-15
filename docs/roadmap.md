@@ -2,13 +2,16 @@
 
 ## v0.1 · implemented
 
+- Real PostgreSQL 17.4 primary/streaming-replica/restore backend with replay-pause and healthy-control experiments, actual psql/pg_dump/pg_restore, and isolated recovery clusters.
+
 - Java primary/replica state model, checksummed WAL, force boundary, snapshot segments, manifests, and restore validation.
 - Twelve deterministic fault/control templates with causal facts and state invariants.
 - Seven bounded diagnostic tools and structured diagnoses.
 - Rules, observe-only, Ollama, and OpenAI-compatible investigators.
 - Retrieval-aware evidence scoring, false-blame tracking, structured-plan safety, and isolated recovery replay.
-- CLI, small read-only dashboard/API, JSON reports, optional PostgreSQL index.
+- CLI, explanatory scenario catalog, causal-evidence dashboard, per-score explanations, JSON reports, optional PostgreSQL index.
 - Docker Compose with OTLP Collector, Prometheus, Loki, and Jaeger.
+- Native PromQL, LogQL, and Jaeger investigation tools, ingestion readiness checks, and recorded product responses.
 - Invariant/contract tests, CI reproducibility checks, and successful/failed baseline artifacts.
 
 ## Next: evaluation quality
@@ -23,7 +26,7 @@
 
 1. Introduce separate primary/replica processes behind the current diagnostic contract; inject real transport partitions with a proxy.
 2. Add a scheduler exploring multiple concurrent histories and model-checking small consistency invariants.
-3. Add real PostgreSQL replication/backup fixtures as a separate backend with explicit software-version and recovery semantics.
+3. Extend the PostgreSQL replication/backup backend with additional real-service fault families and explicit software-version/recovery semantics.
 4. Instrument actual component RPC propagation with OpenTelemetry SDKs. Keep deterministic fixture snapshots for reproducibility.
 5. Evaluate repeated recovery workloads and recurring-fault prevention, not only one-time final-state repair.
 

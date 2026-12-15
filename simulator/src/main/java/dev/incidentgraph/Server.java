@@ -20,7 +20,6 @@ public final class Server {
     private final Telemetry telemetry = new Telemetry();
     private final AtomicLong created = new AtomicLong();
     private final Map<String, Object> runtime;
-    private volatile Lab latest;
     private static final Map<String, String> TOOL_KINDS = Map.of(
         "query_logs", "log", "inspect_metrics", "metric", "retrieve_traces", "trace",
         "inspect_database", "database", "inspect_backups", "backup", "review_deployments", "deployment", "historical_incidents", "history");
@@ -70,13 +69,16 @@ public final class Server {
         }
         if (method.equals("GET") && path.equals("/metrics")) {
             var text = new StringBuilder("# TYPE incident_lab_runs_total counter\nincident_lab_runs_total " + created.get() + "\n");
-            Lab lab = latest;
-            if (lab != null) {
-                for (var event : lab.observations()) {
+            for (var entry : new TreeMap<>(runs).entrySet()) {
+                for (var event : entry.getValue().lab.observations()) {
                     if (!event.get("kind").equals("metric")) continue;
                     var attr = Json.object(Json.write(event.get("attributes")));
                     text.append("incident_lab_").append(attr.get("name")).append("{component=\"")
-                        .append(event.get("component")).append("\"} ").append(attr.get("value")).append('\n');
+                        .append(event.get("component")).append("\",benchmark_run_id=\"").append(entry.getKey())
+                        .append("\",evidence_id=\"").append(event.get("id"))
+                        .append("\",simulation_timestamp=\"").append(event.get("timestamp"))
+                        .append("\",unit=\"").append(attr.get("unit"))
+                        .append("\"} ").append(attr.get("value")).append('\n');
                 }
             }
             byte[] bytes = text.toString().getBytes(StandardCharsets.UTF_8);
@@ -101,10 +103,12 @@ public final class Server {
                 }
                 Lab lab = new Lab(scenario, seed, data.resolve(id));
                 runs.put(id, new Run(lab, scenario, seed));
-                latest = lab;
                 created.incrementAndGet();
                 telemetry.export(id, lab.observations());
-                respond(exchange, 201, map("run_id", id, "incident", lab.incident()));
+                respond(exchange, 201, map("run_id", id, "incident", lab.incident(), "telemetry", map(
+                    "observations", lab.observations().size(),
+                    "metrics", lab.observations().stream().filter(e -> e.get("kind").equals("metric")).count(),
+                    "traces", lab.observations().stream().filter(e -> e.get("kind").equals("trace")).count())));
             }
             return;
         }

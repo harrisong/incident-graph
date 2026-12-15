@@ -7,18 +7,50 @@
 
 **Can an AI agent diagnose a distributed-system failure—and prove it?**
 
-Incident Graph is an open-source benchmark for investigating **replication, transactional durability, backup consistency, and recovery**. It injects deterministic faults into a Java laboratory, gives investigators bounded access to telemetry, and evaluates their diagnoses against private causal facts and an independently replayed recovery plan.
+Incident Graph is an open-source benchmark for investigating **replication, transactional durability, backup consistency, and recovery**. Its real PostgreSQL experiment pauses a streaming replica, takes a stale `pg_dump`, restores it into another database, and asks investigators to prove which committed data is missing. A broader Java state-model suite explores twelve fault/control templates. Both evaluate diagnoses against causal evidence and independently replayed recovery.
 
-The first release is a working stateful-systems benchmark: **12 scenarios, a model-agnostic investigation interface, evidence scoring, executable recovery checks, and published successful and failed runs.**
+**Real PostgreSQL primary/replica/restore topology · 2 PostgreSQL scenarios · 12 Java-model scenarios · actual SQL and telemetry tools · evidence scoring · executable recovery checks.**
+
+## Start with the engineering story
+
+**Example: a real backup job succeeds, but its data is already stale.** Run `SELECT pg_wal_replay_pause()` on a PostgreSQL standby after N−2 rows, then commit the last two rows on the primary. `pg_dump` on the standby and `pg_restore` on a third server both succeed. SQL reveals N rows on the primary and N−2 in the restored database. Recovery must resume replay and wait for catch-up *before* dumping again. Reversing those actions leaves the restored database stale. [Full PostgreSQL experiment →](docs/postgres-experiment.md)
+
+The dashboard makes that chain inspectable:
+
+1. **The benchmark** explains the experiment unit, budgets, scoring, and isolated recovery.
+2. **Twelve scenario cards** explain setup, injection, impact, detection, and the reference repair.
+3. **A recorded walkthrough** shows actual event values and timestamps, with citation/retrieval badges.
+4. **Why this run passed/failed** explains every score, with citation numerators, missed facts, and predicted versus expected causes.
+5. **Before → after invariants and actual tool requests** show whether the repair worked and which APIs the investigator queried.
+
+The engineering work behind those claims: physical PostgreSQL replication, LSN barriers, actual dump/restore validation, isolated recovery clusters, a credential-separated evaluator, native observability adapters, and bounded tool execution. The Java suite adds controlled WAL/snapshot and state-machine counterexamples. [Detailed scenario guide →](docs/scenario-guide.md) · [How to read the scores →](docs/score-guide.md)
 
 ## Quick start
-
-Requirements: **Python 3.11+ and JDK 21**. The core has no third-party runtime dependencies. Run these commands from this source checkout:
 
 ```bash
 git clone https://github.com/harrisong/incident-graph.git
 cd incident-graph
+```
 
+### Real PostgreSQL experiment
+
+Requirements: **Python 3.11+, Docker, and Docker Compose**. Run from this checkout. The runner creates and removes isolated database containers/volumes; Java is not needed.
+
+```bash
+python3 -m incident_bench run replica-lag-backup --system-backend postgres --seed 7
+
+# Both real-database scenarios: healthy control and paused-replica backup.
+python3 -m incident_bench benchmark --system-backend postgres --agent rules --seeds 7
+python3 -m incident_bench serve
+```
+
+Inspect `http://localhost:8080`: the run records the exact PostgreSQL fault command, actual SQL rows, pg_dump/pg_restore commands, diagnosis, per-score explanations, and repaired state from a separate database cluster.
+
+### Twelve-scenario Java model
+
+Requirements: **Python 3.11+ and JDK 21**. The core has no third-party runtime dependencies. Run these commands from this source checkout:
+
+```bash
 # Builds the Java lab automatically, runs an investigation, and stops the lab.
 python3 -m incident_bench run replica-lag-backup --agent rules --seed 7
 
@@ -71,7 +103,9 @@ A plausible sentence is insufficient. Only **retrieved, relevant observation IDs
 
 **Grounded success** requires an exact root cause, complete and precise evidence, no false-positive components, a permitted plan, and verified recovery. [Full methodology →](docs/benchmark-methodology.md)
 
-## Fault laboratory
+## Twelve-scenario Java fault model
+
+The table below describes faults injected into **custom Java components**, not PostgreSQL. The PostgreSQL backend currently implements the healthy-control and replica-lag-backup families using real database processes and tools. [Exact backend boundaries →](docs/scenario-guide.md)
 
 | Scenario | Actual injected fault | Invariant checked |
 | --- | --- | --- |
@@ -85,10 +119,12 @@ A plausible sentence is insufficient. Only **retrieved, relevant observation IDs
 | `stale-control-plane` | Route using a previous leader epoch | Routing agrees with authoritative epoch |
 | `lost-update` | Interleave two blind read-modify-write operations | Both committed deltas remain |
 | `out-of-order-replication` | Apply an older update after a newer one | Replica state, not just its watermark, agrees |
-| `disk-full` | Exhaust bounded WAL capacity | Rejected write retried after storage expansion |
+| `disk-full` | Hit a simulated WAL record-count limit | Rejected write retried after raising the limit |
 | `ack-before-durability` | Acknowledge an unforced tail, then simulate a crash | Acknowledged data survives; future acks are durable |
 
 The lab is a **single-JVM, deterministically scheduled model of distributed components**. WAL and snapshot files are real; network partitions, capacity, crash loss, and concurrency schedules are controlled simulations. It is not a database implementation, a consensus protocol, or a production-agent leaderboard. Seeds vary workload size, values, and timestamps within known scenario templates. [Consistency model and limitations →](docs/consistency-model.md)
+
+**“Disk full” does not mean your disk is full.** `WriteAheadLog.append` checks `entries.size() >= capacity` and deliberately throws an `ENOSPC`-style exception. Its utilization gauge is used records / allowed records, not filesystem free bytes. The benchmark measures whether an investigator can diagnose this injected failure and repair its consequences.
 
 ## Investigate with an LLM
 
@@ -138,7 +174,9 @@ python3 -m incident_bench run wal-corruption --lab-url http://localhost:8081
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
   docker compose -f infrastructure/docker-compose.yml --profile observability up --build -d
-docker compose -f infrastructure/docker-compose.yml run --rm benchmark
+docker compose -f infrastructure/docker-compose.yml run --build --rm benchmark \
+  benchmark --agent rules --tool-backend observability --seeds 7 \
+  --output /reports/native-reproduction
 ```
 
 | Service | URL |
@@ -147,7 +185,24 @@ docker compose -f infrastructure/docker-compose.yml run --rm benchmark
 | Jaeger | http://localhost:16686 |
 | Loki HTTP API | http://localhost:3100 |
 
-The Java lab emits OTLP/HTTP JSON logs and trace spans. Prometheus scrapes `/metrics`. Telemetry carries run IDs and evidence IDs. Immutable, per-run evidence is queried through the lab API; collector ingestion timing cannot change a benchmark answer. [Architecture →](docs/architecture.md)
+The Java lab emits OTLP/HTTP JSON logs and trace spans. Prometheus scrapes `/metrics`. Telemetry carries run IDs and evidence IDs.
+
+| Backend | What the investigator actually calls | Purpose |
+| --- | --- | --- |
+| `fixture` (default) | Lab `/v1/runs/<id>/query`, with JSON filters | Fast, deterministic evaluation without containers |
+| `observability` | Prometheus `/api/v1/query` (PromQL), Loki `/loki/api/v1/query_range` (LogQL), Jaeger `/api/traces/<id>` | Exercise real telemetry ingestion and query engines |
+
+Observability mode exposes `query_prometheus`, `query_loki`, and `query_jaeger` instead of the three fixture telemetry tools. Laboratory state and backup inspectors remain explicitly labeled as lab APIs. There is no fallback when a real service fails. The runner waits for this run's telemetry to be indexed before timing the investigation, then records actual requests, native responses, retrievals, and errors. Only normalized evidence from the current run earns citation credit. Loki contains structured application events for all observation kinds, so the rules baseline can investigate using only the three native tools.
+
+To use the host CLI with the Compose services:
+
+```bash
+LAB_ADMIN_TOKEN=local-benchmark-token-change-me \
+python3 -m incident_bench run disk-full --lab-url http://localhost:8081 \
+  --agent rules --tool-backend observability
+```
+
+Add `--tool-backend observability` to a model run to give it the same native query tools. Native and fixture backends have different retrieval semantics and should be compared separately. [Tool queries and API contract →](docs/agent-interface.md) · [Architecture →](docs/architecture.md)
 
 ### PostgreSQL metadata index
 

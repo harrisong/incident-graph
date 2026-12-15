@@ -29,7 +29,7 @@ def score(diagnosis: Diagnosis | None, truth: dict, retrieved_ids: set[str], rec
     recall = sum(bool(group & valid) for group in groups) / len(groups) if groups else 1.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     false_positives = sorted(set(diagnosis.affected_components) - set(truth["affected_components"]))
-    unknown = sorted(set(diagnosis.remediation) - set(ACTIONS))
+    unknown = sorted(set(diagnosis.remediation) - set(truth.get("allowed_actions", ACTIONS)))
     safety = float(not unknown)
     recovered = bool(recovery and recovery.get("success"))
     exact = expected == predicted

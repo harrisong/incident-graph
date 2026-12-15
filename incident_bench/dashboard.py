@@ -9,6 +9,15 @@ from .storage import write_json
 REPORT_COLUMNS = ("run_id", "created_at", "scenario", "seed", "agent", "scores", "measurements", "error")
 
 
+def report_row(report: dict) -> dict:
+    return {**{key: report[key] for key in REPORT_COLUMNS}, "tool_backend": report.get("tool_backend", "fixture"),
+            "system_backend": report.get("system_backend", "java-model")}
+
+
+def load_catalog() -> dict:
+    return json.loads(Path(__file__).with_name("scenarios.json").read_text())
+
+
 def load_reports(directory: Path) -> list[dict]:
     reports = []
     for path in directory.rglob("*.json"):
@@ -37,7 +46,10 @@ def export_dashboard(directory: Path, output: Path) -> int:
     output.mkdir(parents=True, exist_ok=True)
     for report in reports:
         write_json(output / "data" / f"{report['run_id']}.json", report)
-    write_json(output / "data/runs.json", {"runs": [{key: report[key] for key in REPORT_COLUMNS} for report in reports]})
+    write_json(output / "data/runs.json", {"runs": [report_row(report) for report in reports]})
+    write_json(output / "data/catalog.json", load_catalog())
+    for asset in ("dashboard.js", "dashboard.css"):
+        (output / asset).write_bytes(Path(__file__).with_name(asset).read_bytes())
     html = Path(__file__).with_name("dashboard.html").read_text()
     (output / "index.html").write_text(html.replace('data-report-mode="live"', 'data-report-mode="static"'))
     (output / ".nojekyll").write_text("")
@@ -51,9 +63,13 @@ def serve(directory: Path, host: str, port: int) -> None:
             if path in ("/", "/index.html"):
                 self.send_body(200, Path(__file__).with_name("dashboard.html").read_bytes(), "text/html; charset=utf-8")
             elif path == "/api/runs":
-                rows = [{k: r[k] for k in REPORT_COLUMNS}
-                        for r in load_reports(directory)]
+                rows = [report_row(r) for r in load_reports(directory)]
                 self.send_json(200, {"runs": rows})
+            elif path == "/api/catalog":
+                self.send_json(200, load_catalog())
+            elif path in ("/dashboard.js", "/dashboard.css"):
+                content_type = "text/javascript" if path.endswith(".js") else "text/css"
+                self.send_body(200, Path(__file__).with_name(path[1:]).read_bytes(), content_type + "; charset=utf-8")
             elif re.fullmatch(r"/api/runs/[0-9a-f-]{36}", path):
                 run = next((r for r in load_reports(directory) if r["run_id"] == path.rsplit("/", 1)[1]), None)
                 self.send_json(200 if run else 404, run or {"error": "Run not found"})

@@ -1,5 +1,13 @@
 # Architecture
 
+## Real PostgreSQL backend
+
+`--system-backend postgres` uses `incident_bench/postgres_lab.py` and `infrastructure/postgres-lab.yml` to start a PostgreSQL primary, physical streaming standby, and independent restore target. The fault executes `pg_wal_replay_pause()` on the standby before more primary commits. Actual `pg_dump` / `pg_restore` operations then expose a stale restored row set. A SELECT-only role runs `psql` diagnostics. Recovery uses a separately provisioned three-server Compose project. Reports record SQL, fault commands, database version/image digest, archive metadata, and initial/final data fingerprints. [Full experiment →](postgres-experiment.md)
+
+This backend currently covers healthy-control and replica-lag-backup. Real LSNs, timestamps, dump bytes, and process timings vary across executions. The shared evidence scorer and dashboard label this dataset `postgres-v0.1`, distinct from the twelve-template deterministic Java model below.
+
+## Java state-model backend
+
 ```mermaid
 flowchart LR
     CLI[Python experiment runner] -->|scenario + seed / evaluator token| LAB[Java deterministic lab]
@@ -8,6 +16,9 @@ flowchart LR
     LAB --> SNAP[Snapshot segments + manifest]
     AGENT[Rules / Ollama / hosted model] -->|bounded read-only tools| API[Diagnostic API]
     API --> LAB
+    AGENT -->|observability backend / PromQL| PROM
+    AGENT -->|observability backend / LogQL| LOKI
+    AGENT -->|observability backend / trace API| JAEGER
     CLI --> EVAL[Evidence scorer]
     EVAL -->|private causal facts| LAB
     EVAL -->|ordered action plan| REPLAY[Isolated lab reproduction]
@@ -48,14 +59,16 @@ This is a cooperative benchmark interface, not an OS sandbox for adversarial Pyt
 
 ## Telemetry and investigation
 
-The immutable run evidence API is the benchmark's canonical data plane. Loki, Prometheus, and Jaeger provide operational visibility; investigators do not query those products directly in v0.1. This prevents asynchronous collection delays from turning fixed fixtures into different tasks.
+The immutable run evidence API is the canonical fixture data plane. `--tool-backend fixture` reads it directly. `--tool-backend observability` replaces the three telemetry tools with native PromQL, LogQL, and Jaeger HTTP queries. The runner checks ingestion counts for the current run before starting the diagnosis timer. Readiness observations are discarded and never earn retrieval credit. A readiness timeout is persisted as an incomplete run; there is no fallback to fixture telemetry.
+
+`incident_bench/observability.py` records the product API path, substituted query parameters, native response, and normalized current-run observations. Loki JSON bodies contain application observations of every kind; Jaeger spans retain their observation in a tag; Prometheus raw gauges carry run/evidence/component/time/unit labels. Unlabelled aggregates and other-run samples cannot supply citation IDs. Native response sizes, HTTP deadlines, and tool-call budgets remain bounded. The native tools can expose broader telemetry than a single fixture-kind query; backend choice must be included in comparisons.
 
 OTLP export is best-effort and asynchronous. Collector unavailability does not fail a local experiment. Exported resource names use `incident-lab-<component>`, with `benchmark.run_id` and `evidence.id` attributes. Jaeger spans from a run share its trace ID; they represent modeled operations, not cross-process distributed tracing. Export timestamps are anchored to collection wall time for UI visibility; `simulation.timestamp` retains fixture time. Event attributes retain modeled operation durations and error statuses.
 
-Prometheus exposes the most recently created run's gauges and the process's cumulative run counter. It is an operational view, not a multi-run historical dataset. Use report files for cross-run comparisons.
+Prometheus exposes immutable gauges labelled by run ID and evidence ID for the bounded resident run set (up to 1,000 runs), plus the process's cumulative run counter. Keeping resident runs visible avoids losing a fast run between scrapes. This is laboratory cardinality, not a production metric-label recommendation. Restarting the lab clears the resident set. Use saved report files for durable cross-run comparisons.
 
 ## Results plane
 
 The runner stores each report atomically. Successful diagnoses, wrong diagnoses, timeouts, malformed completions, and provider errors are retained. A batch summary includes setup/infrastructure failures in its denominator. PostgreSQL indexing happens after file persistence and cannot destroy a completed report.
 
-The small standard-library HTTP dashboard serves `/api/runs` and `/api/runs/<uuid>`. It reads local report files and is deliberately read-only. Ground truth in these completed reports is post-evaluation disclosure, not an investigation tool.
+The standard-library HTTP dashboard serves `/api/catalog`, `/api/runs`, and `/api/runs/<uuid>`. It reads local report files and is read-only. The catalog explains each injected mechanism; run details render causal evidence, score calculations, ordered recovery and before/after state checks. Ground truth in these completed reports is post-evaluation disclosure, not an investigation tool. Static export copies the same JS/CSS viewer, catalog, index and complete reports for deployment under a project subpath.

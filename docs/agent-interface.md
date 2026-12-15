@@ -20,6 +20,12 @@ The IDs above illustrate the format; query the run for its actual evidence. The 
 
 ## Diagnostic tools
 
+### PostgreSQL system backend
+
+`--system-backend postgres` starts isolated real database servers and automatically exposes `query_postgres(target)` and `inspect_pg_backup()`. The first executes the fixed `SELECT * FROM public.incident_status` diagnostic view via psql on the actual primary, replica, or restored server. It returns current counts, sums, ordered-row fingerprints, recovery status, replay-pause status, and an evidence ID. The backup inspector exposes the actual pg_dump archive's size/hash and source/required LSNs. Read-only tool calls do not receive admin credentials. [SQL view, injection, and recovery semantics →](postgres-experiment.md)
+
+### Fixture backend (default)
+
 | Tool | Observation kind |
 | --- | --- |
 | `query_logs` | `log` |
@@ -33,6 +39,30 @@ The IDs above illustrate the format; query the run for its actual evidence. The 
 Each accepts optional `component` (exact match), `query` (case-insensitive JSON substring), `limit` (1–100, default 50), and `cursor` (offset, default 0). Responses contain `observations`, `total`, and `next_cursor` (`null` at the end). Results are stable within a run.
 
 Each observation includes an ID, kind, component, simulated timestamp, message, and typed attributes. IDs are local to a run. Historical incidents and deployments include unrelated healthy/resolved events to discourage automatic blame.
+
+### Native observability backend
+
+`--tool-backend observability` replaces `query_logs`, `inspect_metrics`, and `retrieve_traces` with:
+
+| Tool | Arguments | Actual request |
+| --- | --- | --- |
+| `query_prometheus` | Required `query` (PromQL) | `GET /api/v1/query` |
+| `query_loki` | Required `query` (LogQL), optional `limit` (1–1000, default 1000) | `GET /loki/api/v1/query_range` |
+| `query_jaeger` | Optional exact `service` name | `GET /api/traces/<current-run-trace-id>` |
+
+Query examples:
+
+```text
+PromQL: incident_lab_replication_lag_positions{benchmark_run_id="$RUN_ID"}
+LogQL:  {service_name=~"incident-lab-.+"} | benchmark_run_id="$RUN_ID" |= "ENOSPC"
+Jaeger: {"service": "incident-lab-replication"}
+```
+
+The adapter substitutes `$RUN_ID`. Loki's query window starts just before run creation in wall time; each event also retains its deterministic simulation timestamp. Loki logs contain complete application observations, including state and backup events. Native responses include `source` (product, path, actual parameters), `native_response`, normalized `observations`, `total`, and `next_cursor: null`. Loki sets `limit_reached` if the result hits its limit; refine the LogQL query to retrieve additional events. Its results do not use fixture offset cursors.
+
+Only current-run telemetry with evidence IDs becomes citation-bearing observations. PromQL aggregates without original metric/evidence labels do not yield citations. Service endpoints are configured by `--prometheus-url`, `--loki-url`, and `--jaeger-url` or matching `*_URL` environment variables. Before the investigation, a separate readiness phase checks that each product has indexed the run's expected observation count; its default deadline is 30 seconds (`--telemetry-timeout`). These setup requests are not agent retrievals. Product failures never fall back to fixture telemetry.
+
+`inspect_database` and `inspect_backups` continue to read **laboratory snapshots**, not SQL or cloud-storage APIs. Deployment/history inspectors remain lab tools too. `tools.schemas()` exposes the selected backend's actual contracts to external investigators. The rules baseline uses all three native tools in observability mode and obtains the full application event set through Loki.
 
 ### HTTP example
 
@@ -67,7 +97,7 @@ The server returns 400 for invalid arguments, 403 for absent/incorrect evaluator
 
 ## Model adapters
 
-`--agent ollama` uses `/api/chat` with native tool-call argument objects. `--agent openai` uses `/chat/completions` and stringified function arguments. Both expose the same seven tools plus `submit_diagnosis`. A model finishes by submitting a valid diagnosis as the only tool call in that turn. Invalid schemas are returned as tool errors and can be corrected within the remaining turn budget.
+`--agent ollama` uses `/api/chat` with native tool-call argument objects. `--agent openai` uses `/chat/completions` and stringified function arguments. Both expose the selected backend's seven tools plus `submit_diagnosis`. A model finishes by submitting a valid diagnosis as the only tool call in that turn. Invalid schemas are returned as tool errors and can be corrected within the remaining turn budget.
 
 Model settings:
 
@@ -89,6 +119,7 @@ Adapters have protocol-level tests using scripted responses and share the actual
 `python3 -m incident_bench serve --reports DIRECTORY` serves:
 
 - `/`: static dashboard.
+- `/api/catalog`: explanatory scenario catalog, for readers after evaluation.
 - `/api/runs`: concise completed-run rows, including incorrect and errored runs.
 - `/api/runs/<uuid>`: full persisted report, including post-evaluation truth and replay checks.
 
@@ -96,6 +127,6 @@ The dashboard displays run reports, not infrastructure-only setup failures. Thos
 
 ## Static publication
 
-`python3 -m incident_bench export --reports evaluation/reports --output build/site` exports the same dashboard, a concise `data/runs.json` index, and one complete `data/<uuid>.json` per report. It retains failed runs and post-evaluation evidence. Relative URLs support a GitHub Pages project subpath. The published site is read-only; new benchmark executions still use the lab and CLI.
+`python3 -m incident_bench export --reports evaluation/reports --output build/site` exports the same dashboard HTML/JS/CSS, `data/catalog.json`, a concise `data/runs.json` index, and one complete `data/<uuid>.json` per report. It retains failed runs and post-evaluation evidence. Relative URLs support a GitHub Pages project subpath. The published site is read-only; new benchmark executions still use the lab and CLI.
 
 The repository's Pages workflow verifies recorded hashes/scores and export tests before deployment. Configure GitHub Pages with **GitHub Actions** as its build source. Public dashboard: <https://harrisong.github.io/incident-graph/>.

@@ -2,53 +2,81 @@
 <html lang="en" data-report-mode="live">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Incident Graph · Benchmark results</title>
-  <meta name="description" content="Explore reproducible distributed-system incident investigations, causal evidence, and recovery results from the open-source Incident Graph benchmark.">
-  <style>
-    :root{color-scheme:dark;--bg:#101419;--panel:#171d24;--line:#2b3541;--muted:#9ba9b9;--text:#e9eef4;--green:#84dbb5;--red:#f7a0a0}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
-    header{border-bottom:1px solid var(--line);padding:20px 5%;display:flex;align-items:center;gap:12px}.logo{font:bold 21px monospace;color:var(--green)}header b{font-size:16px}header span:last-child{margin-left:auto;color:var(--muted);font:12px monospace}
-    main{max-width:1400px;margin:auto;padding:40px 5%}.eyebrow{font:11px monospace;letter-spacing:2px;color:var(--green)}h1{font-size:32px;letter-spacing:-1px;margin:10px 0}p{color:var(--muted);max-width:800px}
-    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}.stat{padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.stat small{color:var(--muted)}.stat strong{display:block;font:32px monospace;margin-top:10px}
-    .toolbar{display:flex;gap:12px;align-items:center;margin:24px 0 14px}.toolbar h2{font-size:17px;margin-right:auto}select,button{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:9px 12px;color:var(--text);font:inherit}button{cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
-    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;background:var(--panel)}td,th{padding:14px 16px;border-bottom:1px solid var(--line)}tbody tr:last-child td{border:0}td{font:12px monospace}.pass{color:var(--green)}.fail{color:var(--red)}.pill{border:1px solid currentColor;border-radius:4px;padding:3px 7px;font-size:10px}
-    #detail{margin-top:26px;border:1px solid var(--line);border-radius:8px;padding:24px;background:var(--panel)}#detail h2{margin-top:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 monospace;color:#c6d3e0;max-height:500px;overflow:auto}details{margin-top:16px}summary{cursor:pointer;color:var(--green)}.empty{padding:36px;text-align:center;color:var(--muted)}footer{margin:28px 0;color:var(--muted);font-size:12px}code{color:var(--green)}[hidden]{display:none!important}
-    @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}header span:last-child{display:none}.toolbar{flex-wrap:wrap}.toolbar h2{width:100%}main{padding-top:24px}h1{font-size:27px}}
-  </style>
+  <title>Incident Graph · Failure → evidence → recovery</title>
+  <meta name="description" content="Explore 12 executable incident scenarios, real observability queries, causal evidence, and verified recovery in the Incident Graph engineering benchmark.">
+  <link rel="stylesheet" href="./dashboard.css">
+  <script src="./dashboard.js" defer></script>
 </head>
 <body>
-<header><span class="logo" aria-hidden="true">⌘</span><b>Incident Graph</b><span>STATEFUL SYSTEMS / BENCHMARK v0.1</span></header>
+<header><a class="brand" href="#"><span aria-hidden="true">⌘</span> Incident Graph</a><nav aria-label="Main navigation"><a href="#method">The benchmark</a><a href="#scenarios">12 scenarios</a><a href="#results">Recorded runs</a><a href="https://github.com/harrisong/incident-graph">GitHub ↗</a></nav></header>
 <main>
-  <div class="eyebrow">RELIABILITY, MEASURED</div>
-  <h1>Can your agent explain the failure?</h1>
-  <p>Reproducible investigations across replication, durability, and recovery. Every diagnosis is scored against causal evidence and a replayed recovery plan.</p>
-  <div class="stats" id="stats" aria-live="polite"></div>
-  <div class="toolbar"><h2>Investigation runs</h2><label for="agent">Agent</label><select id="agent"><option value="">All agents</option></select><label for="status">Result</label><select id="status"><option value="">All results</option><option value="pass">Grounded success</option><option value="fail">Failed investigations</option></select><button id="refresh">Refresh</button></div>
-  <div class="table-wrap"><table><thead><tr><th>Scenario / seed</th><th>Investigator</th><th>Root cause</th><th>Evidence F1</th><th>Recovery</th><th>Calls / time</th><th>Result</th><th>Report</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No runs yet. Run <code>python3 -m incident_bench benchmark</code> to create results.</div></div>
-  <section id="detail" hidden aria-label="Selected run report"></section>
-  <footer>Rules are a fixture-aware baseline, not an AI model. “Grounded success” requires an exact cause, complete and precise evidence, no false blame, a permitted action plan, and successful recovery. Failures remain visible. <a href="https://github.com/harrisong/incident-graph">Source &amp; reproduction instructions ↗</a></footer>
+  <section class="hero">
+    <div class="eyebrow">STATEFUL SYSTEMS · EVIDENCE-GROUNDED INVESTIGATION</div>
+    <h1>A real database. An explicit fault.<br><span>A verifiable recovery.</span></h1>
+    <p>Pause a PostgreSQL replica. Commit more writes. Back up the stale replica and restore it into a third database. Can an investigator explain <strong>why acknowledged data is missing</strong> and verify a correct repair?</p>
+    <div class="actions"><button id="example">Walk through a recorded incident ↓</button><a class="button secondary" href="#scenarios">Explore all 12 scenarios</a></div>
+    <p class="caption">PostgreSQL 17.4 primary + streaming replica + restore target · psql / pg_dump / pg_restore · Python evidence evaluator</p>
+  </section>
+
+  <section aria-labelledby="postgres-title">
+    <div class="eyebrow">REAL POSTGRESQL EXPERIMENT · TWO SCENARIOS</div><h2 id="postgres-title">Exactly what gets faulted?</h2>
+    <p>Three isolated PostgreSQL servers run in Docker. The fault targets the <strong>standby's WAL replay process</strong>: pause replay after N−2 rows, then commit the last two rows on the primary. A healthy-control run executes the same workload with replay running.</p>
+    <ol class="pipeline">
+      <li><b>Primary · committed writes</b><code>INSERT INTO accounts …</code><span>PostgreSQL commits and flushes WAL with fsync and synchronous_commit enabled.</span></li>
+      <li><b>Replica · injected fault</b><code>SELECT pg_wal_replay_pause()</code><span>PostgreSQL itself stops applying streamed WAL. The primary continues accepting writes.</span></li>
+      <li><b>Backup · stale source</b><code>pg_dump --format=custom</code><span>A real dump from the replica succeeds, while excluding the primary's latest rows.</span></li>
+      <li><b>Restore · missing rows</b><code>pg_restore --exit-on-error</code><span>A third PostgreSQL server restores successfully. SQL counts and row fingerprints reveal missing committed data.</span></li>
+    </ol>
+    <p>Recovery runs in a <strong>separate three-server cluster</strong>: resume WAL replay, wait for the committed LSN, take a fresh dump, and restore it. SQL must prove that primary, replica, and restored rows agree.</p>
+    <pre>python3 -m incident_bench run replica-lag-backup --system-backend postgres --seed 7</pre>
+    <p class="caption">The real PostgreSQL backend covers replica-lag-backup and healthy-control. The broader twelve-scenario Java suite below uses explicitly modeled faults. Every report identifies its system and tool backends.</p>
+  </section>
+
+  <section id="method" aria-labelledby="method-title">
+    <div class="eyebrow">WHAT IS BEING BENCHMARKED?</div><h2 id="method-title">Investigation quality, measured against executed state.</h2>
+    <p>One run = one scenario × one seed × one investigator × one system/tool backend × a fixed budget. A PostgreSQL batch covers 2 scenarios; the Java model covers 12 templates. Three default seeds produce 6 and 36 runs respectively. Seeds vary workloads within known fault families.</p>
+    <ol class="pipeline">
+      <li><b>01 · Inject</b><span>Execute a fault schedule and check the broken state invariant. Keep causal truth private.</span></li>
+      <li><b>02 · Investigate</b><span>Give a neutral alert and read-only tools. Default limits: 20 calls / 120 seconds; models also have turn and token limits.</span></li>
+      <li><b>03 · Ground</b><span>Match the cause and three required causal facts. Only relevant IDs actually retrieved earn citation credit.</span></li>
+      <li><b>04 · Recover</b><span>Recreate the same fault in isolation, execute the ordered plan, and check resulting state and durability.</span></li>
+    </ol>
+    <details class="methodology"><summary>What makes a run pass? How should these results be interpreted?</summary>
+      <p><strong>Grounded success</strong> requires an exact cause set, evidence precision = recall = 1, zero falsely blamed components, supported actions, and successful recovery. A correct guess or a plausible explanation alone fails.</p>
+      <p>Evidence precision = relevant retrieved citations / all citations. Recall = causal facts covered / required facts. F1 is their harmonic mean. Latency includes tool and model requests, excluding ingestion readiness, setup, scoring, and recovery.</p>
+      <p>The published rules investigator is fixture-aware code. Observe-only is a deliberately weak control. Model runs are identified by provider and model. The suite measures diagnosis, citation coverage, and repair correctness on known templates; natural-language explanations are not graded by an LLM judge.</p>
+      <a href="https://github.com/harrisong/incident-graph/blob/main/docs/benchmark-methodology.md">Full scoring methodology ↗</a>
+    </details>
+  </section>
+
+  <section aria-labelledby="tools-title">
+    <div class="eyebrow">FOLLOW THE ACTUAL DATA PATH</div><h2 id="tools-title">Database tools and observability integrations.</h2>
+    <p><strong>PostgreSQL runs execute psql against the actual databases</strong> with a SELECT-only investigator role. The diagnostic view computes row counts, balance sums, data fingerprints, recovery status, and replay-pause status. Reports also retain pg_dump/pg_restore commands, archive metadata, and the injection command.</p>
+    <div class="tool-grid">
+      <article class="card"><h3>Prometheus · PromQL</h3><code>query_prometheus → /api/v1/query</code><p>Run-labelled gauges for lag, WAL utilization, and health. Raw samples retain evidence IDs.</p></article>
+      <article class="card"><h3>Loki · LogQL</h3><code>query_loki → /loki/api/v1/query_range</code><p>Structured application events exported through OpenTelemetry, with run ID, simulated timestamp, and complete observation payload.</p></article>
+      <article class="card"><h3>Jaeger · Trace API</h3><code>query_jaeger → /api/traces/{id}</code><p>Replication, write, replay, and restore spans with service names, durations, error tags, and evidence IDs.</p></article>
+    </div>
+    <p class="caption">For the Java suite, choose <code>--tool-backend observability</code> to execute these HTTP queries over the model's telemetry. Fixture mode queries immutable lab JSON. These integrations change the query engine; the modeled fault source is still identified as Java.</p>
+  </section>
+
+  <section id="detail" hidden aria-label="Selected incident walkthrough" aria-live="polite"></section>
+
+  <section id="scenarios" aria-labelledby="scenarios-title">
+    <div class="eyebrow">JAVA MODEL · 11 FAULT FAMILIES + 1 HEALTHY CONTROL</div><h2 id="scenarios-title">The twelve modeled scenarios, explained.</h2>
+    <p>These fault schedules mutate custom Java components: maps, a checksummed file WAL, snapshot files, a modeled queue, and cached routing. Each card names the precise mechanism. Open a recorded Java run to see its values and result; PostgreSQL's two real-service scenarios are described above.</p>
+    <div id="catalog" class="scenario-grid"></div>
+  </section>
+
+  <section id="results" aria-labelledby="results-title">
+    <div class="eyebrow">PUBLISHED EVIDENCE · FAILURES INCLUDED</div><h2 id="results-title">Recorded investigation runs</h2>
+    <p class="caption">Statistics are per-run macro averages for the current filters. Repeated seeds and validation batches are not independent fault families. Incomplete investigations count as failures; setup failures without a run report are recorded separately in CLI batch summaries.</p>
+    <div class="toolbar"><label>System<select id="system"><option value="">All systems</option><option value="postgres">Real PostgreSQL</option><option value="java-model">Java model</option></select></label><label>Investigator<select id="agent"><option value="">All investigators</option></select></label><label>Scenario<select id="scenario"><option value="">All scenarios</option></select></label><label>Tool backend<select id="backend"><option value="">All backends</option><option value="postgres">psql / pg_dump</option><option value="fixture">Fixture API</option><option value="observability">Prometheus / Loki / Jaeger</option></select></label><label>Result<select id="status"><option value="">All results</option><option value="pass">Grounded success</option><option value="fail">Failed investigations</option></select></label><button id="refresh" class="secondary">Refresh</button></div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <div class="table-wrap"><table><thead><tr><th>Scenario / seed</th><th>Investigator / backend</th><th>Cause F1</th><th>Evidence F1</th><th>Recovery</th><th>Calls / time</th><th>Result</th><th>Report</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No matching reports. Run <code>python3 -m incident_bench benchmark</code> or change the filters.</div></div>
+    <div class="pagination"><span id="page-info" aria-live="polite"></span><button id="previous" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div>
+  </section>
+  <footer><a href="https://github.com/harrisong/incident-graph">Source &amp; reproduction instructions ↗</a><span>Every displayed event and invariant comes from a saved run. Scenario explanations are developer-authored; ground truth is disclosed after evaluation.</span></footer>
 </main>
-<script>
-  let runs=[];
-  const staticReports=document.documentElement.dataset.reportMode==='static';
-  const $=id=>document.getElementById(id), pct=n=>(100*n).toFixed(0)+'%';
-  function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
-  function render(){
-    const visible=runs.filter(r=>(!$('agent').value||r.agent===$('agent').value)&&(!$('status').value||r.scores.grounded_success===($('status').value==='pass')));
-    const average=key=>visible.length?visible.reduce((s,r)=>s+Number(r.scores[key]),0)/visible.length:0;
-    $('stats').replaceChildren();
-    for(const [label,value] of [['Runs in view',visible.length],['Root-cause accuracy',pct(average('root_cause_exact'))],['Evidence · macro F1',pct(average('evidence_f1'))],['Grounded success',pct(average('grounded_success'))]]){const s=node('div',undefined,'stat');s.append(node('small',label),node('strong',value));$('stats').append(s)}
-    $('rows').replaceChildren();$('empty').hidden=visible.length>0;
-    for(const r of visible){const tr=node('tr');for(const value of [r.scenario+' / '+r.seed,r.agent,pct(r.scores.root_cause_f1),pct(r.scores.evidence_f1),r.scores.recovery_success?'Verified':'Failed',r.measurements.tool_calls+' / '+r.measurements.diagnosis_latency_seconds.toFixed(2)+'s'])tr.append(node('td',value));const result=node('td');result.append(node('span',r.scores.grounded_success?'PASS':'FAIL','pill '+(r.scores.grounded_success?'pass':'fail')));tr.append(result);const cell=node('td'),button=node('button','Inspect');button.addEventListener('click',()=>inspect(r.run_id));cell.append(button);tr.append(cell);$('rows').append(tr)}
-  }
-  async function inspect(id){
-    const panel=$('detail');panel.hidden=false;panel.replaceChildren(node('p','Loading report…'));
-    try{const response=await fetch(staticReports?'./data/'+encodeURIComponent(id)+'.json':'/api/runs/'+encodeURIComponent(id));if(!response.ok)throw Error('Could not load report');const r=await response.json();panel.replaceChildren(node('h2',r.scenario+' · seed '+r.seed),node('p',r.diagnosis?.summary||r.error?.message||'No completed diagnosis'));
-      for(const [title,data] of [['Diagnosis & scores',{diagnosis:r.diagnosis,scores:r.scores}],['Recovery invariants',r.recovery],['Retrieved evidence & tool trace',r.tool_trace],['Ground truth · disclosed after evaluation',r.ground_truth],['Reproducibility & measurements',{fixture_sha256:r.fixture_sha256,environment:r.environment,measurements:r.measurements}]]){const d=node('details');d.append(node('summary',title),node('pre',JSON.stringify(data,null,2)));panel.append(d)}panel.scrollIntoView({behavior:'smooth',block:'start'})
-    }catch(e){panel.replaceChildren(node('p',e.message))}
-  }
-  async function refresh(){const button=$('refresh');button.disabled=true;try{const response=await fetch(staticReports?'./data/runs.json':'/api/runs');if(!response.ok)throw Error('Could not load results');runs=(await response.json()).runs;const selected=$('agent').value;$('agent').replaceChildren(new Option('All agents',''));for(const agent of [...new Set(runs.map(r=>r.agent))].sort())$('agent').append(new Option(agent,agent));$('agent').value=selected;render()}catch(e){$('empty').hidden=false;$('empty').textContent=e.message}finally{button.disabled=false}}
-  $('agent').addEventListener('change',render);$('status').addEventListener('change',render);$('refresh').addEventListener('click',refresh);refresh();
-</script>
 </body>
 </html>

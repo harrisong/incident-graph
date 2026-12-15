@@ -1,0 +1,137 @@
+{
+  "dataset_version": "stateful-v0.1",
+  "scenarios": [
+    {
+      "id": "healthy-control", "title": "Healthy replication and restore", "family": "Control", "method": "healthy",
+      "fault_target": "Java replica map and snapshot/restore files", "fault_command": "No fault: replicate(count); backup(); publishManifest(count); restore(3, count)",
+      "setup": "Commit a seeded set of account writes, replay the complete WAL on a replica, and create a three-segment backup.",
+      "injection": "No fault is injected. Publish the current manifest and restore every segment.",
+      "chain": ["Replica applies the complete committed prefix", "Snapshot captures the required recovery position", "All restored rows match the source"],
+      "impact": "The cycle is healthy; an investigator that always reports an incident should fail this control.",
+      "detection": "Correlate zero replication lag, captured versus required backup positions, and a complete restore. A green health endpoint alone is insufficient.",
+      "lesson": "A diagnostic system needs evidence of health and a measurable false-alarm control.",
+      "recovery": ["observe"]
+    },
+    {
+      "id": "replica-lag-backup", "title": "Backup taken from a lagging replica", "family": "Replication / backup", "method": "lag",
+      "fault_target": "Java replica map / scheduled WAL replay", "fault_command": "replicate(count - 2); backup(); publishManifest(backupPosition)",
+      "setup": "The primary commits N account writes. Backups are taken from the replica to offload the primary.",
+      "injection": "Apply only the first N−2 WAL records, then persist a snapshot and publish its manifest without waiting for catch-up.",
+      "chain": ["Primary commits through N; replica stops at N−2", "Backup captures the stale replica position", "Published backup cannot meet the requested recovery point"],
+      "impact": "Restoring this backup would omit two committed account writes, despite a successful snapshot write.",
+      "detection": "Join replication_lag_positions=2 with the snapshot's captured_position < required_position and the primary commit watermark.",
+      "lesson": "Backup completion is not backup correctness. Gate snapshots on a verified recovery position.",
+      "recovery": ["wait_for_replica", "rebuild_backup"]
+    },
+    {
+      "id": "network-partition", "title": "Replication link unavailable", "family": "Replication / availability", "method": "partition",
+      "fault_target": "Java replication transport boolean", "fault_command": "replicate(count - 3); linkUp = false; // modeled link, no network socket is cut",
+      "setup": "The primary is serving reads while the replica has applied the first N−3 records.",
+      "injection": "Set the modeled replication link to unavailable; record the failed replication RPC and resulting lag.",
+      "chain": ["Replication RPC times out with link_up=false", "Three committed positions remain unapplied", "Primary reads still succeed"],
+      "impact": "The replica is stale even though the application can reach the primary. Lag is a symptom of transport failure.",
+      "detection": "Combine the 5,000 ms failed replication span, lag=3, and the successful primary-read span to localize the failed path.",
+      "lesson": "Distinguish a broken replication path from a primary outage before choosing recovery.",
+      "recovery": ["heal_replication_link", "wait_for_replica"]
+    },
+    {
+      "id": "wal-corruption", "title": "Corrupt WAL blocks recovery", "family": "Storage / integrity", "method": "corruption",
+      "fault_target": "An actual JSONL WAL file record's CRC32 field", "fault_command": "wal.corrupt(count / 2); // overwrite stored crc32 with -1; then wal.replay()",
+      "setup": "The primary and independent archive contain the committed writes; the replica is caught up.",
+      "injection": "Overwrite an on-disk record's stored CRC32 checksum with −1, then attempt replay.",
+      "chain": ["Record checksum no longer matches its payload", "Replay stops before applying the damaged record", "Independent archive verifies a complete valid prefix"],
+      "impact": "Local crash recovery cannot safely reconstruct state from the damaged WAL.",
+      "detection": "Connect the checksum failure and record position, failed replay span, and separately verified archive.",
+      "lesson": "Integrity checks must fail closed; recovery needs an independent verified source.",
+      "recovery": ["replay_verified_wal"]
+    },
+    {
+      "id": "duplicate-delivery", "title": "Retried payment applied twice", "family": "Messaging / idempotency", "method": "duplicate",
+      "fault_target": "Java payment-consumer total and message-ID map", "fault_command": "deliver(message, amount, 1); deliver(message, amount, 2); // queueTotal += amount twice",
+      "setup": "An at-least-once payment consumer maintains a business total and a unique-message ledger.",
+      "injection": "Deliver the same message ID and amount twice while deduplication is disabled.",
+      "chain": ["First delivery adds the payment amount", "Retry adds the same payment again", "Consumer total is twice the unique-message total"],
+      "impact": "A single payment produces two business effects without any transport error.",
+      "detection": "Compare message_id and attempt in both delivery logs, then reconcile consumer_total with the unique-message ledger.",
+      "lesson": "At-least-once delivery requires idempotent business effects, not just successful acknowledgements.",
+      "recovery": ["deduplicate_messages"]
+    },
+    {
+      "id": "delayed-manifest", "title": "New snapshot, stale manifest", "family": "Backup / publication", "method": "delayedManifest",
+      "fault_target": "Local snapshot files and manifest.json publication", "fault_command": "backup(N-2); publishManifest(N-2); backup(N); // leave manifest unchanged; restore from N-2",
+      "setup": "Persist and publish a snapshot at N−2, catch the replica up to N, and persist a new snapshot.",
+      "injection": "Leave the published manifest pointing at N−2 and let the restore worker follow it.",
+      "chain": ["Current snapshot object exists at N", "Manifest still advertises N−2", "Restore loads every segment of the wrong snapshot"],
+      "impact": "A complete restore is stale even though the correct snapshot is already stored.",
+      "detection": "Compare object_position with published_position, then read the restore span's recovery_position.",
+      "lesson": "Object durability and metadata publication are separate consistency boundaries.",
+      "recovery": ["publish_verified_manifest", "restore_all_segments"]
+    },
+    {
+      "id": "partial-restore", "title": "Restore skips a snapshot segment", "family": "Recovery / completeness", "method": "partialRestore",
+      "fault_target": "Java restore worker reading local snapshot segments", "fault_command": "restore(totalSegments - 1, count); // read two of the three stored segment files",
+      "setup": "Create a current snapshot with three checksummed segments and publish the complete manifest.",
+      "injection": "Run the restore worker with only two of the three stored segments.",
+      "chain": ["Manifest declares three required segments", "Restore loads only two", "Restored row set is missing source accounts"],
+      "impact": "A correct backup produces an incomplete recovered database.",
+      "detection": "Join manifest segment_count=3, span loaded_segments=2, and restored_rows < expected_rows.",
+      "lesson": "Validate restore completeness against source state, not merely task completion.",
+      "recovery": ["restore_all_segments"]
+    },
+    {
+      "id": "stale-control-plane", "title": "Cached leader epoch is stale", "family": "Control plane / fencing", "method": "staleControl",
+      "fault_target": "Java cached routing epoch field", "fault_command": "controlEpoch = primaryEpoch - 1; // report a write rejected by the modeled epoch fence",
+      "setup": "The authoritative primary owns leader epoch 2; writes are protected by an epoch fence.",
+      "injection": "Set cached routing to the replica at epoch 1 and issue a write through that stale route.",
+      "chain": ["Authoritative lease has epoch 2", "Routing cache still uses epoch 1", "Epoch fence rejects the routed write"],
+      "impact": "Write availability fails because routing is stale; fencing prevents the old route from accepting a write.",
+      "detection": "Compare the authoritative lease and cached routing record with requested_epoch/current_epoch in the rejected span.",
+      "lesson": "A successful fence protects correctness while exposing a control-plane freshness failure.",
+      "recovery": ["refresh_control_plane"]
+    },
+    {
+      "id": "lost-update", "title": "Concurrent writes lose a committed delta", "family": "Transactions / isolation", "method": "lostUpdate",
+      "fault_target": "A Java balance field, with a prescribed read/write schedule", "fault_command": "balance = 100 + a; balance = 100 + b; // sequential assignments model blind concurrent writes",
+      "setup": "Two transactions add seeded deltas A and B to an account with balance 100.",
+      "injection": "Schedule both reads at version 1, then blindly write 100+A followed by 100+B without a version check.",
+      "chain": ["Both transactions read balance 100", "Second blind write overwrites the first", "Final balance is 100+B instead of 100+A+B"],
+      "impact": "Both operations commit, yet one business delta disappears.",
+      "detection": "Connect equal read versions, version_check=false in the commit log, and actual_balance < ledger_balance.",
+      "lesson": "Durable writes do not imply transaction isolation. Validate read versions or serialize updates.",
+      "recovery": ["replay_serialized_transactions"]
+    },
+    {
+      "id": "out-of-order-replication", "title": "Watermarks agree; replica values diverge", "family": "Replication / ordering", "method": "outOfOrder",
+      "fault_target": "Java replica map and maximum-applied-position field", "fault_command": "replica.put(shared, 2); replicaPosition = N+2; replica.put(shared, 1); // apply older record last",
+      "setup": "Append shared=1 at N+1 and shared=2 at N+2 to the primary WAL.",
+      "injection": "Disable ordering, apply N+2 first, then overwrite its value with the older N+1 record while retaining the higher watermark.",
+      "chain": ["Replica applies shared=2 at N+2", "Older shared=1 arrives and overwrites it", "Positions match but primary=2 and replica=1"],
+      "impact": "A position-only lag check would miss incorrect replica contents.",
+      "detection": "Read both apply logs in timestamp order and compare actual values in replica reconciliation, not only positions.",
+      "lesson": "A maximum observed sequence number is not proof of correctly ordered replay.",
+      "recovery": ["enforce_log_order"]
+    },
+    {
+      "id": "disk-full", "title": "Simulated WAL capacity exhaustion", "family": "Storage / availability", "method": "diskFull",
+      "fault_target": "Java WAL record-count capacity guard", "fault_command": "wal.capacity(count); wal.append(...); // entries.size() >= capacity throws IOException(ENOSPC)",
+      "setup": "The WAL contains N durable records. A client submits one additional write for key pending.",
+      "injection": "Set the modeled WAL record capacity to N so the next append raises a deliberately generated ENOSPC exception. This checks a record-count limit, not the host filesystem's free bytes; your disk is not being filled or monitored.",
+      "chain": ["WAL utilization reaches 100%", "Append fails with ENOSPC", "Client receives unavailable; pending write is absent"],
+      "impact": "Writes stop safely, but freeing capacity alone does not complete the rejected request.",
+      "detection": "Correlate wal_utilization=1 (used_records / capacity_records), the injected ENOSPC append log, and acknowledged=false in the write span. Prometheus stores this application gauge; it is not a node-exporter disk metric.",
+      "lesson": "Repair capacity first, then retry rejected work and verify its durable effect.",
+      "recovery": ["expand_storage", "retry_rejected_write"]
+    },
+    {
+      "id": "ack-before-durability", "title": "Acknowledged write lost after crash", "family": "Durability / acknowledgement", "method": "earlyAck",
+      "fault_target": "Actual WAL file with a modeled crash-truncation boundary", "fault_command": "wal.append(acknowledged, 555, false); wal.crash(); // rewrite file to last forced position",
+      "setup": "The WAL is durable through N. A client writes acknowledged=555 at N+1.",
+      "injection": "Acknowledge the append without forcing it, then simulate a crash by truncating the unforced tail and replaying the surviving WAL.",
+      "chain": ["Client receives success at N+1", "Durable boundary remains N", "Crash recovery loses the acknowledged key"],
+      "impact": "The client observed success for data that is absent after recovery.",
+      "detection": "Compare acknowledged_position with durable_position and the post-crash present=false reconciliation.",
+      "lesson": "Fixing future acknowledgements does not recover lost data; replay an independent client journal too.",
+      "recovery": ["enforce_durable_ack", "replay_client_journal"]
+    }
+  ]
+}

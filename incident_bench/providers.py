@@ -3,8 +3,8 @@ import json
 from dataclasses import dataclass
 
 from .client import request_json
-from .contracts import ACTIONS, CAUSES, COMPONENTS, DIAGNOSIS_SCHEMA, Diagnosis
-from .tools import BudgetExceeded, ToolSession, tool_schemas
+from .contracts import CAUSES, COMPONENTS, DIAGNOSIS_SCHEMA, Diagnosis
+from .tools import BudgetExceeded, ToolSession
 
 SYSTEM_PROMPT = """You are investigating a stateful distributed-system reliability cycle.
 Determine root causes from observed state transitions, not from prior incident guesses.
@@ -68,11 +68,11 @@ class ModelAgent:
         return message
 
     def investigate(self, incident: dict, tools: ToolSession) -> Diagnosis:
-        vocabulary = {"root_cause_codes": CAUSES, "components": COMPONENTS, "recovery_actions": ACTIONS}
+        vocabulary = {"root_cause_codes": CAUSES, "components": COMPONENTS, "recovery_actions": tools.recovery_actions}
         messages = [{"role": "system", "content": SYSTEM_PROMPT + json.dumps(vocabulary)},
                     {"role": "user", "content": json.dumps(incident)}]
         self.transcript.extend(messages)
-        schemas = tool_schemas() + [{"type": "function", "function": {
+        schemas = tools.schemas() + [{"type": "function", "function": {
             "name": "submit_diagnosis", "description": "Finish the investigation with an evidence-grounded diagnosis.",
             "parameters": DIAGNOSIS_SCHEMA}}]
         for _ in range(self.config.max_steps):

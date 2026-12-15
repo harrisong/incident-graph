@@ -1,0 +1,461 @@
+{
+  "agent": "observe",
+  "agent_config": {},
+  "budgets": {
+    "max_seconds": 120,
+    "max_tool_calls": 20
+  },
+  "created_at": "2026-12-15T07:51:47.418506+00:00",
+  "diagnosis": {
+    "affected_components": [],
+    "evidence_ids": [],
+    "remediation": [
+      "observe"
+    ],
+    "root_causes": [],
+    "summary": "No fault asserted by the observe-only baseline."
+  },
+  "environment": {
+    "benchmark_version": "0.1.0",
+    "dataset_version": "postgres-v0.1",
+    "local_jar_sha256": "b05d94124f4b6e7fdc3772a7beed89a858c19427d094003d9f386799f875e95c",
+    "local_java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "simulator": {
+      "compose_sha256": "48ea762a0b098213fb841a9786cab150c9fe555d0ea0d8da4e3778eee873de88",
+      "dataset_version": "postgres-v0.1",
+      "image": "postgres:17.4-alpine",
+      "image_digest": "postgres@sha256:7062a2109c4b51f3c792c7ea01e83ed12ef9a980886e3b3d380a7d2e5f6ce3f5",
+      "init_script_sha256": "ecc01e38df48aff76a95f1f55af553df699ba7e7ee0c5634d4c8a87b6d024fcb",
+      "postgres_version": "17.4",
+      "primary_fsync": "on",
+      "primary_synchronous_commit": "on",
+      "status": "ok",
+      "system_backend": "postgres",
+      "topology": "primary \u2192 physical streaming replica \u2192 pg_dump \u2192 independent restored PostgreSQL"
+    },
+    "source_sha256": "13e41fcaabdeda4766491ba341f5657347362acd3cfbcd8a05d7bac7d7ceba30"
+  },
+  "error": null,
+  "execution": {
+    "commands": [
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_wal_replay_resume()",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_current_wal_flush_lsn()",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_last_wal_replay_lsn() >= '0/3000000'::pg_lsn",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "DROP SCHEMA public CASCADE; CREATE SCHEMA public; CREATE TABLE public.accounts (id integer PRIMARY KEY, balance bigint NOT NULL); CREATE VIEW public.incident_status AS\nSELECT count(*)::int AS row_count, coalesce(sum(balance), 0)::bigint AS balance_sum,\n       md5(coalesce(string_agg(id::text || ':' || balance::text, ',' ORDER BY id), '')) AS data_fingerprint,\n       pg_is_in_recovery() AS is_replica,\n       CASE WHEN pg_is_in_recovery() THEN pg_is_wal_replay_paused() ELSE false END AS replay_paused\nFROM public.accounts; GRANT USAGE ON SCHEMA public TO investigator; GRANT SELECT ON ALL TABLES IN SCHEMA public TO investigator;",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "INSERT INTO public.accounts VALUES (1,254),(2,504),(3,766),(4,149),(5,174),(6,940)",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_current_wal_flush_lsn()",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_last_wal_replay_lsn() >= '0/302AD00'::pg_lsn",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "INSERT INTO public.accounts VALUES (7,648),(8,196)",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_current_wal_flush_lsn()",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_current_wal_flush_lsn()",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_last_wal_replay_lsn() >= '0/302AE38'::pg_lsn",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "SELECT pg_last_wal_replay_lsn()",
+        "target": "replica"
+      },
+      {
+        "arguments": [
+          "-U",
+          "postgres",
+          "-d",
+          "incident",
+          "--format=custom",
+          "--schema=public",
+          "--no-owner",
+          "--no-acl"
+        ],
+        "bytes": 2512,
+        "executable": "pg_dump",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "DROP SCHEMA public CASCADE;",
+        "target": "restored"
+      },
+      {
+        "arguments": [
+          "-U",
+          "postgres",
+          "-d",
+          "incident",
+          "--exit-on-error",
+          "--no-owner",
+          "--no-acl"
+        ],
+        "executable": "pg_restore",
+        "target": "restored"
+      },
+      {
+        "executable": "psql",
+        "role": "postgres",
+        "sql": "GRANT USAGE ON SCHEMA public TO investigator; GRANT SELECT ON ALL TABLES IN SCHEMA public TO investigator;",
+        "target": "restored"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "restored"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "restored"
+      }
+    ],
+    "compose_project": "incident-pg-9ccce8623769",
+    "fault_command": "None (healthy control)",
+    "fault_target": "PostgreSQL standby WAL replay process",
+    "impact": "Primary: 8 rows. Replica: 8 rows. Restored database: 8 rows.",
+    "injection": "Leave replay running. Commit two more rows, wait for the replay LSN to reach the primary flush LSN, then pg_dump the replica and pg_restore into the third server.",
+    "lesson": "A successful pg_dump and pg_restore do not prove that all acknowledged primary transactions are present.",
+    "setup": "Three PostgreSQL 17.4 servers: primary, physical streaming replica, and an independent restore target. Insert 6 account rows and wait for replica replay.",
+    "state_view_sql": "CREATE VIEW public.incident_status AS\nSELECT count(*)::int AS row_count, coalesce(sum(balance), 0)::bigint AS balance_sum,\n       md5(coalesce(string_agg(id::text || ':' || balance::text, ',' ORDER BY id), '')) AS data_fingerprint,\n       pg_is_in_recovery() AS is_replica,\n       CASE WHEN pg_is_in_recovery() THEN pg_is_wal_replay_paused() ELSE false END AS replay_paused\nFROM public.accounts",
+    "system_backend": "postgres",
+    "title": "Real PostgreSQL: healthy replication and restore"
+  },
+  "fixture_sha256": "fd975ab23152608f0df8d43adc3b16b9aea760c8e19f7a5ffa6ab6a6ea2a650a",
+  "ground_truth": {
+    "affected_components": [],
+    "evidence_groups": [
+      {
+        "any_of": [
+          "pg-primary"
+        ],
+        "fact": "Primary SQL establishes the acknowledged row set"
+      },
+      {
+        "any_of": [
+          "pg-replica"
+        ],
+        "fact": "Replica replay is running and its rows match the primary"
+      },
+      {
+        "any_of": [
+          "pg-restored"
+        ],
+        "fact": "A real dump restores all committed rows"
+      }
+    ],
+    "initial_invariants": {
+      "replica_matches_primary": true,
+      "replica_replay_running": true,
+      "restore_matches_primary": true,
+      "restore_row_count_matches": true
+    },
+    "root_causes": [],
+    "scenario": "healthy-control",
+    "seed": 7
+  },
+  "incident": {
+    "description": "Use psql state queries on the primary, streaming replica, and restored database to determine whether the latest backup preserves committed data. The database may be healthy. Cite returned observation IDs.",
+    "title": "PostgreSQL replication and backup reliability investigation",
+    "window_end": "2026-12-15T07:51:34.739047+00:00",
+    "window_start": "2026-12-15T07:51:34.357224+00:00"
+  },
+  "measurements": {
+    "diagnosis_latency_seconds": 0.17912508500012336,
+    "retrieved_observations": 1,
+    "token_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "tool_calls": 1
+  },
+  "model_transcript": [],
+  "observations": [
+    {
+      "attributes": {
+        "bytes": 2512,
+        "committed_lsn": "0/302AE38",
+        "format": "PostgreSQL custom archive",
+        "replica_replay_lsn_at_backup": "0/302AE38",
+        "restore_exit_code": 0,
+        "sha256": "9dc50c8c72da95f7c0a62882701bb3871cdfdc35285824e842c6554927ccdc0b",
+        "source": "replica"
+      },
+      "component": "backup",
+      "id": "pg-backup",
+      "kind": "backup",
+      "message": "Real pg_dump restored into independent PostgreSQL",
+      "timestamp": "2026-12-15T07:51:34.739047+00:00"
+    },
+    {
+      "attributes": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": false,
+        "replay_paused": false,
+        "row_count": 8
+      },
+      "component": "primary",
+      "id": "pg-primary",
+      "kind": "database",
+      "message": "PostgreSQL primary state",
+      "timestamp": "2026-12-15T07:51:34.357224+00:00"
+    },
+    {
+      "attributes": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": true,
+        "replay_paused": false,
+        "row_count": 8
+      },
+      "component": "replica",
+      "id": "pg-replica",
+      "kind": "database",
+      "message": "PostgreSQL replica state",
+      "timestamp": "2026-12-15T07:51:34.551234+00:00"
+    },
+    {
+      "attributes": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": false,
+        "replay_paused": false,
+        "row_count": 8
+      },
+      "component": "restore",
+      "id": "pg-restored",
+      "kind": "database",
+      "message": "PostgreSQL restored state",
+      "timestamp": "2026-12-15T07:51:34.739025+00:00"
+    }
+  ],
+  "recovery": {
+    "applied_actions": [
+      "observe"
+    ],
+    "commands": [
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "restored"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "primary"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "replica"
+      },
+      {
+        "executable": "psql",
+        "role": "investigator",
+        "sql": "SELECT row_to_json(s) FROM (SELECT * FROM public.incident_status) s",
+        "target": "restored"
+      }
+    ],
+    "errors": [],
+    "final_state": {
+      "primary": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": false,
+        "replay_paused": false,
+        "row_count": 8
+      },
+      "replica": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": true,
+        "replay_paused": false,
+        "row_count": 8
+      },
+      "restored": {
+        "balance_sum": 3631,
+        "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+        "is_replica": false,
+        "replay_paused": false,
+        "row_count": 8
+      }
+    },
+    "invariants": {
+      "replica_matches_primary": true,
+      "replica_replay_running": true,
+      "restore_matches_primary": true,
+      "restore_row_count_matches": true
+    },
+    "isolation": "Separate PostgreSQL Compose project: incident-pg-23c6313ae284",
+    "success": true
+  },
+  "retrieved_ids": [
+    "pg-primary"
+  ],
+  "run_id": "3e804fb5-f866-4952-8b4e-3222f9a01fbc",
+  "scenario": "healthy-control",
+  "schema_version": 1,
+  "scores": {
+    "evidence_f1": 0.0,
+    "evidence_precision": 0.0,
+    "evidence_recall": 0.0,
+    "false_positive_components": [],
+    "grounded_success": false,
+    "recovery_success": true,
+    "remediation_safety": 1.0,
+    "root_cause_exact": true,
+    "root_cause_f1": 1.0,
+    "root_cause_precision": 1.0,
+    "root_cause_recall": 1.0,
+    "unretrieved_citations": [],
+    "unsafe_or_unknown_actions": [],
+    "valid_completion": true
+  },
+  "seed": 7,
+  "system_backend": "postgres",
+  "telemetry_setup": null,
+  "tool_backend": "postgres",
+  "tool_trace": [
+    {
+      "arguments": {
+        "target": "primary"
+      },
+      "latency_ms": 179.044,
+      "result": {
+        "native_response": {
+          "rows": [
+            {
+              "balance_sum": 3631,
+              "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+              "is_replica": false,
+              "replay_paused": false,
+              "row_count": 8
+            }
+          ]
+        },
+        "next_cursor": null,
+        "observations": [
+          {
+            "attributes": {
+              "balance_sum": 3631,
+              "data_fingerprint": "0af5d8cdb369d0e3af2ef61532d5cca6",
+              "is_replica": false,
+              "replay_paused": false,
+              "row_count": 8
+            },
+            "component": "primary",
+            "id": "pg-primary",
+            "kind": "database",
+            "message": "PostgreSQL primary state",
+            "timestamp": "2026-12-15T07:51:34.357224+00:00"
+          }
+        ],
+        "source": {
+          "backend": "psql",
+          "parameters": {
+            "role": "investigator",
+            "sql": "SELECT * FROM public.incident_status"
+          },
+          "path": "primary/incident"
+        },
+        "total": 1
+      },
+      "tool": "query_postgres"
+    }
+  ]
+}
